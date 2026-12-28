@@ -4,7 +4,7 @@
 
 ## 1. Tıklanarak doğrulanan yollar
 
-Aşağıdaki yollar, prototip bir DOM ortamında (jsdom) betikle uçtan uca tıklandı. 38 kontrolün tamamı geçti; konsolda hata yok.
+Aşağıdaki yollar, prototip bir DOM ortamında (jsdom) betikle uçtan uca tıklandı. 50 kontrolün tamamı geçti; konsolda hata yok.
 
 | # | Yol | Beklenen | Sonuç |
 |---|---|---|---|
