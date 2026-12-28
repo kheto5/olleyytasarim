@@ -1,4 +1,4 @@
-# Tasarım QA Notları (D1)
+# Tasarım QA Notları (D1–D2)
 
 > Bu bir tasarım kabul kontrolüdür, üretim QA'sı değildir.
 
@@ -34,7 +34,32 @@ Aşağıdaki yollar, prototip bir DOM ortamında (jsdom) betikle uçtan uca tık
 
 ## 3. Bilinen sınırlar
 
-- 1280 ve 360px için ayrı görüntü alınmadı. Düzen bu genişliklerde de çalışacak şekilde kuruldu (1280 altında KPI'lar ikişer, 380 altında KPI değerleri küçülür); D5 birleşik QA'da görüntülenecek.
+- D1'de 1280 ve 360px görüntü yoktu; D2'de 360px (antrenör ve veli) ve 1280px (özet) eklendi. Tüm ekranların 1280/360 kontrolü D5 birleşik QA'da yapılacak.
 - Ders programında yalnız 28 Aralık 2026 – 3 Ocak 2027 haftası var; hafta okları bilgi bildirimi verir.
 - Klavye: tüm eylemler düğme veya bağlantıdır, tablo satırları Enter ile açılır, pencere içinde Tab döngüsü ve Esc ile kapanma var. Ekran okuyucuyla ayrıca test edilmedi.
 - Font dosyası gömülmedi; Nunito yüklü değilse sistem fontu görünür.
+
+
+## 4. D2 tıklanarak doğrulanan yollar
+
+D2 betiği 82 kontrolün tamamını geçti; D1 betiği (50 kontrol) D2 değişikliklerinden sonra da geçiyor. Konsolda hata yok.
+
+| # | Yol | Sonuç |
+|---|---|---|
+| 1 | Yönetici D2 adresleri (personel 5 sekme, iletişim 3 sekme, raporlar 4 sekme, ayarlar, ay görünümü, yoklama geçmişi) | Geçti |
+| 2 | **Kritik A akışı:** Arda onay → U11 atama → dönem aidatı → Antrenör Burak ders ekler → yoklama (Arda gelmedi) → düzeltme (gerekçeli) → Veli Nilay davet kabulü → program ve yoklama → ödeme başarısız (borç aynı) → vazgeç → başarılı → yönetici finans ve sporcu kartı | Geçti |
+| 3 | Antrenör kısıtları: ders formunda yalnız kendi grupları, başka grubun yoklaması açılmaz, finans ve veli telefonu görünmez | Geçti |
+| 4 | Yoklama kuralları: işaretlenmeyen varken kayıt kapalı, veli mazereti "mazeretli" hazır gelir | Geçti |
+| 5 | Veli Ayşe: iki çocuk geçişi, her ekranda yalnız seçili çocuk, gelemeyecek bildirimi, mesaj yanıtı, yeni mesaj doğrulaması, tercih kaydı, başka velinin mesajı açılmaz | Geçti |
+| 6 | Veli Hande: doğrulanmamış hesapta yalnız davet ekranı | Geçti |
+| 7 | Antrenör izin talebi (doğrulama) → yönetici onayı; görev durumu | Geçti |
+| 8 | Yetki matrisi kaydı, personel ekleme doğrulaması, görev atama, avans doğrulaması, ödendi işareti | Geçti |
+| 9 | Duyuru oluşturma (alıcı önizlemesi), okunma listesi, veli mesajına yanıt, bildirim kanalı en az bir kuralı | Geçti |
+| 10 | Devamsızlık raporu tarih ve grup filtresi | Geçti |
+| 11 | Finans: ek ücret, toplu iç kayıt, gecikme hatırlatması, gider şablonu; mekân ekleme | Geçti |
+
+## 5. D2 görünüm
+
+- `screenshots/390/` içinde antrenör (c01–c07) ve veli (p01–p11), `screenshots/360/` içinde 4 dar ekran görüntüsü, `screenshots/1440/` içinde yönetici D2 ekranları (a01–a16) ve `screenshots/1280/` içinde 1280px özet var.
+- Görüntüler yine statik çizimle (WeasyPrint) üretildi; bildirim baloncukları görüntülerden çıkarıldı.
+- Antrenör ve veli arayüzü masaüstünde 480px genişlikte ortalanır.

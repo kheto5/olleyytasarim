@@ -1,7 +1,7 @@
-# Ekran Haritası (D0/D1)
+# Ekran Haritası (D0–D2)
 
 > Tüm ekranlar `prototype/index.html` içinden açılır. Adresler `#/...` biçimindedir; tarayıcının geri tuşu çalışır.
-> Rol: kulüp yöneticisi. Antrenör ve veli ekranları D2'dedir.
+> Roller üst demo şeridindeki **Rol** seçicisinden değişir: kulüp yöneticisi, antrenör (Emre Yıldız, Selin Kaya, Burak Demir) veya veli (Ayşe Arslan ve diğerleri). Antrenör ve veli arayüzleri mobil önceliklidir; masaüstünde telefon genişliğinde gösterilir.
 
 ## 1. Ekran listesi
 
@@ -27,7 +27,6 @@
 | A1-07b | Yeni ders / saat değiştir / telafi | (pencere) | Takvim, ders penceresi | Kaydet | Ders eklenir | Aynı mekân veya aynı antrenörle çakışma (kayıt engellenir), bitiş < başlangıç, tekrar seçeneği | CLUB-CAL-01 |
 | A1-08 | Finans | `#/finans` | Menü, Özet (Açık aidat) | Filtre çipi, İç kayıt, Fiş, Aidat kuralı, Rapor önizle | Bakiye güncellenir | Tutar kalan bakiyeden büyük olamaz, kısmi ödeme, filtrede kayıt yok | OLB-FN-01, OLB-FN-02, OLB-FN-06 (önizleme), CLUB-FIN-02 |
 | A1-08a | Otomatik aidat kuralı | (pencere) | Finans, sporcu aidat sekmesi | Günü seç, kaydet | Kural sonraki dönemden geçerli | Grupsuz sporcular dahil edilmez; aynı dönem için ikinci tahakkuk olmaz | OLB-FN-01 |
-| A1-09 | Sonraki modül sayfaları | `#/antrenorler`, `#/iletisim`, `#/raporlar`, `#/ayarlar` | Menü (D2 rozetli) | Özete dön | — | Kapsam ve story ID listesi | OLB-PE-01…04, OLB-IL-01…06, OLB-AN-06, OLB-FN-05…06, CLUB-RPT-01, CLUB-COM-01 |
 | V-01 | Veli başvuru formu (önizleme) | `#/basvuru-formu` | Demo şeridi, Başvurular | Formu doldur, gönder | Başarı ekranı, başvuru listeye düşer | Zorunlu alanlar, telefon ve e-posta biçimi, aydınlatma kutusu, aynı sporcu kayıtlı (uyarı + "yine de gönder") | OLB-SP-01 |
 
 ## 2. Dikey dilim (D1 kabul akışı)
@@ -64,3 +63,80 @@ Alternatif yollar:
 | CLUB-FIN-02 | Kısmen (sporcu bazlı borç, iç kayıt, fiş önizleme, gecikme). Toplu iç kayıt ve hatırlatma D2 | A1-08 |
 
 Diğer story ID'ler (OLB-VL-03…06, OLB-AN-01…03, OLB-AN-06, OLB-FN-03…05, OLB-PE-01…04, OLB-IL-01/02/04/05/06, CLUB-PAY-01, CLUB-RPT-01, CLUB-COM-01) D2'ye bırakıldı. Loyalty (LOY-*) D3 ve sonrasıdır. LOY-14 kapsam dışıdır.
+
+## 4. D2 ekranları
+
+### 4.1 Yönetici (masaüstü) eklemeleri
+
+| Ekran ID | Ekran | Adres | Ana eylemler | Kenar durumları | Story ID |
+|---|---|---|---|---|---|
+| A1-10 | Personel listesi | `#/antrenorler` | Personel ekle, düzenle (rol, şube erişimi) | Telefon ve şube zorunlu; son yönetici rolünden çıkarılamaz | OLB-PE-04 |
+| A1-11 | Yetki matrisi | `#/antrenorler?tab=yetki` | Rol × yetki işaretle, kaydet | Kulüp yöneticisi sütunu kilitli | OLB-PE-01 |
+| A1-12 | İzinler | `#/antrenorler?tab=izin` | Onayla, reddet | Etkilenen ders sayısı; bekleyen yoksa boş durum | OLB-PE-02 |
+| A1-13 | Görevler | `#/antrenorler?tab=gorev` | Görev ata | Geciken görev rozeti | OLB-PE-03 |
+| A1-14 | Personel ödemeleri | `#/antrenorler?tab=odeme` | Avans / prim gir, ödendi işaretle | Avans maaştan büyük olamaz | OLB-FN-05 |
+| A1-15 | Duyurular | `#/iletisim` | Duyuru oluştur (alıcı, grup, kanal), okunma listesi | Alıcı sayısı önizlemesi, en az bir kanal | OLB-IL-01, OLB-IL-05, CLUB-COM-01 |
+| A1-16 | Veli mesajları | `#/iletisim?tab=mesaj` | Mesaj seç, yanıtla | Yanıt bekleyen rozeti, boş yanıt engeli | OLB-VL-06 |
+| A1-17 | Otomatik bildirimler | `#/iletisim?tab=ayar` | Aç/kapat, kanal seç | En az bir kanal açık kalır; doğum günü opt-in | OLB-IL-02, -03, -04, -06, CLUB-COM-01 |
+| A1-18 | Devamsızlık raporu | `#/raporlar` | Tarih, grup, sporcu filtresi; Excel/PDF önizleme | Bitiş < başlangıç uyarısı, kayıt yoksa boş durum | OLB-AN-06, OLB-FN-06 |
+| A1-19 | Aidat tahsilat raporu | `#/raporlar?tab=aidat` | — | Online ve iç kayıt ayrı | CLUB-RPT-01 |
+| A1-20 | Gelir–gider | `#/raporlar?tab=gelir` | — | Resmî muhasebe değildir notu | CLUB-RPT-01, OLB-FN-06 |
+| A1-21 | Grup ve ders doluluğu | `#/raporlar?tab=doluluk` | — | İptal sayısı | CLUB-RPT-01 |
+| A1-22 | Şube ve ayarlar | `#/ayarlar` | Mekân ekle | Paket sporcu sınırı göstergesi, şube erişim tablosu | OLB-PE-04 |
+| A1-08b | Finans ekleri | `#/finans` | Ek ücret, toplu iç kayıt, gecikme hatırlatması, düzenli gider şablonları, online ödeme hareketleri | Tutar ≥ 1, en az bir seçim, şablon günü 1–28 | OLB-FN-03, OLB-FN-04, CLUB-FIN-02 |
+| A1-04f | Sporcu: yoklama geçmişi, dönem aidatı oluştur | `#/sporcular/:id?tab=dersler`, `?tab=aidat` | Elle dönem aidatı oluştur | Aynı dönem için ikinci aidat yok | OLB-AN-02 (yönetici görünümü), OLB-FN-01 |
+| A1-07c | Ders programı ay görünümü | `#/ders-programi?gorunum=ay` | Hafta/Ay geçişi | Mobilde gün listesi | CLUB-CAL-01 |
+
+### 4.2 Antrenör (mobil)
+
+| Ekran ID | Ekran | Adres | Ana eylemler | Kenar durumları | Story ID |
+|---|---|---|---|---|---|
+| A2-01 | Bugün | `#/antrenor` | Yoklama al, ders işlemleri | Bugün ders yok, veli mazeret bildirimi, yeni duyuru, açık görevler | OLB-AN-01 |
+| A2-02 | Yoklama | `#/antrenor/yoklama/:dersId` | Hepsini katıldı ile başlat / boş başlat, Katıldı–Gelmedi–Mazeretli, mazeret notu, kaydet | İşaretlenmeyen varken kayıt kapalı; veli bildirimi "mazeretli" gelir; iptal ders; ileri tarihli ders; başka grubun dersi (erişim yok) | OLB-AN-02, OLB-AN-03 |
+| A2-02a | Yoklama özeti ve düzeltme | aynı adres | Yoklamayı düzelt, gerekçe | Gerekçe zorunlu, düzeltme geçmişi | OLB-AN-02 |
+| A2-03 | Program | `#/antrenor/program` | Ders ekle (yalnız kendi grupları ve şubeleri), saat değiştir, iptal, telafi | Çakışma engeli | CLUB-CAL-01, OLB-AN-04, OLB-AN-05 |
+| A2-04 | Gruplarım / grup detayı | `#/antrenor/gruplar(/:id)` | — | Katılım yüzdesi; veli telefonu ve aidat gösterilmez; başka grup erişim yok | OLB-AN-01 |
+| A2-05 | Duyurular | `#/antrenor/duyurular` | Okudum | Personel ve grup velilerine gidenler ayrı | OLB-IL-05 |
+| A2-06 | Profil: izin ve görev | `#/antrenor/profil` | İzin talebi, görev durumu | Tarih doğrulaması | OLB-PE-02, OLB-PE-03 |
+
+### 4.3 Veli (mobil)
+
+| Ekran ID | Ekran | Adres | Ana eylemler | Kenar durumları | Story ID |
+|---|---|---|---|---|---|
+| A3-00 | Kulüp daveti | `#/veli` (doğrulanmamış veli) | Kodu gir, daveti kabul et, "bu çocuk benim değil" | 6 haneli kod doğrulaması | OLB-VL-01 |
+| A3-01 | Ana sayfa | `#/veli` | Çocuk seç, Olleyy ile öde, gelemeyecek bildir, duyuru aç | Pasif sporcu, grupsuz sporcu, diğer çocuğun açık borcu ipucu | OLB-VL-02 |
+| A3-02 | Program | `#/veli/program` | Gelemeyecek bildir | İptal, yeni saat, telafi etiketleri | OLB-VL-03 |
+| A3-03 | Yoklama geçmişi | `#/veli/yoklama` | — | Kayıt yok | OLB-VL-04 |
+| A3-04 | Ödemeler | `#/veli/odemeler` | Olleyy ile online öde | Kalemler (aidat + ek ücret), kısmi ödeme, ödeme geçmişi | OLB-VL-05, CLUB-PAY-01 |
+| A3-05 | Olleyy ile öde (maket) | `#/veli/odeme` | Başarılı / başarısız / vazgeç | Kart bilgisi istenmez; tesiste ödeme seçeneği yok | CLUB-PAY-01 |
+| A3-06 | Ödeme sonucu | `#/veli/odeme-sonuc` | Tekrar dene, kulübe yaz | Başarısızda borç değişmez | CLUB-PAY-01 |
+| A3-07 | Mesajlar ve duyurular | `#/veli/mesajlar(/:id)` | Yeni mesaj, yanıt, duyuru oku | Başka velinin mesajı açılmaz | OLB-VL-06, OLB-IL-05 |
+| A3-08 | Bildirim tercihleri | `#/veli/ayarlar` | Aç/kapat, kanal | Kulüp kapattıysa pasif | OLB-IL-02, -03, -04, -06 |
+
+## 5. Kritik A akışı (D2 kabulü)
+
+Tek veri setiyle uçtan uca:
+
+1. **Veli başvurusu** (V-01) veya hazır başvuru Arda Kaplan → **yönetici onayı** (A1-02) → **sporcu kartı** → **U11 Futbol'a atama**
+2. Sporcu kartı Aidat sekmesi → **Aralık 2026 aidatı oluştur** (ay ortası kayıt)
+3. Rol: **Antrenör Burak Demir** → Program → **Ders ekle** (Pazartesi 19:00, Saha 2) → Bugün → **Yoklama al** → Arda "Gelmedi" → kaydet → gerekirse düzelt
+4. Rol: **Veli Nilay Kaplan** → davet kodu (herhangi 6 rakam) → Program ve Yoklama'da yeni ders ve kayıt → Ödemeler → **Olleyy ile öde** → önce "başarısız", sonra "başarılı"
+5. Rol: **Yönetici** → Finans'ta Arda "Ödendi · Olleyy online", online ödeme hareketlerinde başarısız ve başarılı deneme; sporcu kartında yoklama geçmişi
+
+İkinci senaryo (iki çocuk): Veli **Ayşe Arslan** → Deniz ↔ Ece geçişi (veriler karışmaz) → Deniz için "sıradaki derse gelemeyecek" → Rol **Antrenör Emre Yıldız** → Bugün'de "1 veli mazeret bildirdi" → yoklamada Deniz "mazeretli" hazır gelir.
+
+## 6. Story kapsamı (D0–D2 toplam)
+
+32 V7.4 + 6 kulüp tamamlayıcı işinin tamamı bir ekrana, akışa veya devir kuralına bağlandı:
+
+| Alan | Story ID'ler | Nerede |
+|---|---|---|
+| Sporcu ve başvuru | OLB-SP-01…04 | A1-01…04, V-01 |
+| Veli | OLB-VL-01…06 | A3-00…07, A1-04, A1-16 |
+| Antrenör | OLB-AN-01…06 | A2-01…04, A1-07, A1-18 |
+| Finans | OLB-FN-01…06 | A1-08, A1-08a, A1-08b, A1-14, A1-18…20 |
+| Personel | OLB-PE-01…04 | A1-10…13, A1-22 |
+| İletişim | OLB-IL-01…06 | A1-15…17, A2-05, A3-07…08, A1-07a |
+| Kulüp tamamlayıcı | CLUB-GRP-01, CLUB-CAL-01, CLUB-PAY-01, CLUB-FIN-02, CLUB-RPT-01, CLUB-COM-01 | A1-04e…06, A1-07…07c, A2-03, A3-04…06, A1-08b, A1-18…21, A1-15…17 |
+
+Loyalty (LOY-01…08) D3'tedir. LOY-09…12 D4'tedir ve ayrıca kapsam onayı ister. LOY-14 kapsam dışıdır.
