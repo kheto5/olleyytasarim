@@ -515,7 +515,7 @@ dl.kv dd { margin: 0; font-weight: 600; }
 .cbody h2.sec { margin: 6px 0 0; font-size: var(--fs-14); font-weight: 800; color: var(--ink-500); text-transform: uppercase; letter-spacing: .05em; }
 .cgrid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
 .cgrid > * { min-width: 0; }
-.cshell .mnav { display: none; grid-template-columns: repeat(4, 1fr); max-width: none; }
+.cshell .mnav { display: none; grid-template-columns: repeat(5, 1fr); max-width: none; }
 @media (max-width: 860px) {
   .cshell { padding-bottom: 76px; }
   .ctop .cnav, .cshell .dsk { display: none; }

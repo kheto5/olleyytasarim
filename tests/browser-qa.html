@@ -63,7 +63,8 @@ td.ok{color:#16834a;font-weight:800}td.bad{color:#c62f3a;font-weight:800}tr.grp 
           check(fr.bottom <= nr.top + 1 && fr.right <= w + 1, w + "px: yoklama kaydet çubuğu alt menünün üstünde ve taşmıyor");
           await role("musteri:m1"); await nav("#/m");
           var cn = D().querySelector(".cshell .mnav"), cr = cn.getBoundingClientRect();
-          check(W().getComputedStyle(cn).display !== "none" && Math.abs(cr.bottom - W().innerHeight) <= 1, w + "px: müşteri alt menüsü görünür ve altta");
+          var tops = Array.prototype.map.call(cn.querySelectorAll("a"), function (x) { return Math.round(x.getBoundingClientRect().top); });
+          check(W().getComputedStyle(cn).display !== "none" && Math.abs(cr.bottom - W().innerHeight) <= 1 && tops.every(function (t) { return t === tops[0]; }), w + "px: müşteri alt menüsü görünür, altta ve tek satırda", tops.length + " öğe");
         } else {
           await role("musteri:m1"); await nav("#/m");
           check(W().getComputedStyle(D().querySelector(".cshell .mnav")).display === "none" && W().getComputedStyle(D().querySelector(".ctop .cnav")).display !== "none", w + "px: müşteri masaüstü üst menü, alt menü gizli");
