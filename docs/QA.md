@@ -1,4 +1,4 @@
-# Tasarım QA Notları (D1–D2)
+# Tasarım QA Notları (D1–D3)
 
 > Bu bir tasarım kabul kontrolüdür, üretim QA'sı değildir.
 
@@ -63,3 +63,26 @@ D2 betiği 82 kontrolün tamamını geçti; D1 betiği (50 kontrol) D2 değişik
 - `screenshots/390/` içinde antrenör (c01–c07) ve veli (p01–p11), `screenshots/360/` içinde 4 dar ekran görüntüsü, `screenshots/1440/` içinde yönetici D2 ekranları (a01–a16) ve `screenshots/1280/` içinde 1280px özet var.
 - Görüntüler yine statik çizimle (WeasyPrint) üretildi; bildirim baloncukları görüntülerden çıkarıldı.
 - Antrenör ve veli arayüzü masaüstünde 480px genişlikte ortalanır.
+
+
+## 6. D3 tıklanarak doğrulanan yollar
+
+D3 betiği 61 kontrolün tamamını geçti. D1 (50) ve D2 (82) betikleri D3 değişikliklerinden sonra da geçiyor. Konsolda hata yok.
+
+| # | Yol | Sonuç |
+|---|---|---|
+| 1 | Tesis paneli 17 adresi açılıyor; kulüp menüsü tesiste, Loyalty menüsü kulüpte görünmüyor | Geçti |
+| 2 | **Kritik B:** Kaan 4/5 → tesis Tamamlandı → 5/5, kupon verildi, ilerleme sıfırlandı → ikinci işaretleme yeni damga üretmiyor → yeni rezervasyonda kupon önceden seçili, ₺480 indirim → ödeme başarısız (kupon geri) → vazgeç (kupon duruyor) → başarılı (₺1.920, kupon kullanıldı, saat doldu) | Geçti |
+| 3 | Kullanılamayan kupon nedenleri: yanlış tesis, süresi doldu, padel kapsam dışı, aylık sınır (Ocak tarihinde açılıyor) | Geçti |
+| 4 | Dolu saat seçilemiyor | Geçti |
+| 5 | Müşteri iptali: kupon geri yüklendi, damga yok | Geçti |
+| 6 | Tekrar rezervasyon: aynı saha ve gün/saat önerisi, "otomatik ödeme yapılmaz" notu; Favoriler | Geçti |
+| 7 | Tesis: iade damgayı geri alıyor; gelmedi damga vermiyor; kupon kazandıran rezervasyonun iadesi kullanılmamış kuponu geri alıyor ve ilerlemeyi 4/5'e döndürüyor | Geçti |
+| 8 | Program: duraklat, sürdür, bütçe artırınca yeniden aktif, düzenleme sürüm 3 üretiyor, form doğrulaması (ad, saha), taslak kaydet, etkinleştir, sonlandır | Geçti |
+| 9 | Kaynakta kart alanı, tesiste ödeme, cüzdan ve garanti ifadesi yok; durum localStorage'da kalıcı | Geçti |
+
+## 7. D3 görünüm
+
+- `screenshots/1440/` içinde tesis paneli (t01–t11) ve müşteri masaüstü (k01–k04), `screenshots/390/` içinde müşteri mobil (k10–k25) ve tesis rezervasyonları mobil (t20) var.
+- Görüntüler statik çizimle (WeasyPrint) üretildi. Flex ve grid düzenleri görüntü için tablo düzenine çevrildi; tarayıcıda ızgara aralıkları ve hizalar biraz farklı görünebilir.
+- Müşteri arayüzü 860px altında alt menüye geçer.

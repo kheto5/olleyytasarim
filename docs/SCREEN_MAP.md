@@ -1,4 +1,4 @@
-# Ekran Haritası (D0–D2)
+# Ekran Haritası (D0–D3)
 
 > Tüm ekranlar `prototype/index.html` içinden açılır. Adresler `#/...` biçimindedir; tarayıcının geri tuşu çalışır.
 > Roller üst demo şeridindeki **Rol** seçicisinden değişir: kulüp yöneticisi, antrenör (Emre Yıldız, Selin Kaya, Burak Demir) veya veli (Ayşe Arslan ve diğerleri). Antrenör ve veli arayüzleri mobil önceliklidir; masaüstünde telefon genişliğinde gösterilir.
@@ -139,4 +139,66 @@ Tek veri setiyle uçtan uca:
 | İletişim | OLB-IL-01…06 | A1-15…17, A2-05, A3-07…08, A1-07a |
 | Kulüp tamamlayıcı | CLUB-GRP-01, CLUB-CAL-01, CLUB-PAY-01, CLUB-FIN-02, CLUB-RPT-01, CLUB-COM-01 | A1-04e…06, A1-07…07c, A2-03, A3-04…06, A1-08b, A1-18…21, A1-15…17 |
 
-Loyalty (LOY-01…08) D3'tedir. LOY-09…12 D4'tedir ve ayrıca kapsam onayı ister. LOY-14 kapsam dışıdır.
+Loyalty (LOY-01…08) D3'te tamamlandı (§7–9). LOY-09…12 D4'tedir ve ayrıca kapsam onayı ister. LOY-14 kapsam dışıdır.
+
+
+## 7. D3 ekranları · Rezervasyon tesisi Loyalty
+
+Rol seçimi: demo çubuğunda **Rezervasyon tesisi** grubu (Tesis yöneticisi, Müşteri Kaan Yılmaz, Müşteri Can Ural).
+
+### 7.1 Tesis paneli (masaüstü, 860px altında çekmece menü)
+
+| ID | Ekran | Adres | Ekran görüntüsü |
+|---|---|---|---|
+| B1-01 | Tesis özeti (bugünkü rezervasyon, loyalty göstergeleri, aktif program) | `#/tesis` | 1440/t01 |
+| B1-02 | Rezervasyonlar: Bugün / Yaklaşan / Geçmiş / Tümü, Loyalty etkisi sütunu | `#/tesis/rezervasyonlar` | 1440/t02, 390/t20 |
+| B1-02a | Tamamlandı onayı · Gelmedi onayı · İade onayı (damga / kupon sonucu yazılı) | pencere | 1440/t03, t11 |
+| B1-03 | Rezervasyon işlem detayı ve durum/sadakat geçmişi | `#/tesis/rezervasyon/:id` | 1440/t09 |
+| B1-04 | Müşteriler (maskeli telefon, damga ilerlemesi, aktif kupon) | `#/tesis/musteriler` | — |
+| B1-05 | Müşteri sadakat geçmişi ve kuponları | `#/tesis/musteriler/:id` | 1440/t07 |
+| B1-06 | Loyalty özeti ve program listesi (bütçe dolu uyarısı) | `#/tesis/loyalty` | 1440/t04 |
+| B1-07 | Program detayı: kural özeti, sürümler, son hareketler, duraklat / sürdür / sonlandır | `#/tesis/loyalty/:id` | 1440/t05, t10 |
+| B1-08 | Program oluştur / düzenle (5 bölüm + canlı müşteri önizlemesi) | `#/tesis/loyalty/yeni`, `…/:id/duzenle` | 1440/t06 |
+| B1-09 | Loyalty raporu: aylık özet, bütçeler, hareket geçmişi (türe göre süzme) | `#/tesis/rapor` | 1440/t08 |
+| B1-10 | Mevcut ekranlar (Takvim, Kampanyalar, Sahalar ve Fiyatlar, Ayarlar): değişmedi | `#/tesis/takvim` … | — |
+
+### 7.2 Müşteri Olleyy app/web (duyarlı: masaüstü üst menü, mobil alt menü)
+
+| ID | Ekran | Adres | Ekran görüntüsü |
+|---|---|---|---|
+| B2-01 | Keşfet (program rozeti, kullanılabilir kupon bandı) | `#/m` | 1440/k01, 390/k10 |
+| B2-02 | Tesis detay: sahalar, program kartı (damga), koşullar, bütçesi dolmuş ikinci program | `#/m/tesis/:id` | 1440/k02, 390/k11 |
+| B2-03 | Müsaitlik: tarih, saha (kapsam notu), saat | `#/m/saat` | 390/k12 |
+| B2-04 | Rezervasyon özeti: avantaj seçimi, kullanılamayanlar ve nedenleri, fiyat özeti, kazanım notu | `#/m/ozet` | 1440/k03, 390/k13, k15, k19, k20, k21 |
+| B2-05 | Olleyy ile öde (maket; kupon "ayrıldı") | `#/m/odeme` | 390/k16 |
+| B2-06 | Sonuç: onaylandı / ödeme alınamadı (kupon geri yüklendi) / vazgeçildi | `#/m/sonuc` | 390/k17, k18 |
+| B2-07 | Rezervasyonlarım: Yaklaşan (iptal) / Geçmiş (tekrar rezervasyon), sadakat etkisi | `#/m/rezervasyonlar` | 390/k22, k24 |
+| B2-08 | Rezervasyon detayı ve durum geçmişi | `#/m/rezervasyon/:id` | — |
+| B2-09 | Avantajlarım: kuponlar, kazanım/kullanım geçmişi, programlarım, "kupon kazandınız" bandı | `#/m/avantajlar` | 1440/k04, 390/k14 |
+| B2-10 | Favoriler ve son oynadıklarım (tekrar rezervasyon) | `#/m/favoriler` | 390/k25 |
+| B2-11 | Tekrar rezervasyon: önerilen gün/saat, fiyat yeniden seçilir, otomatik ödeme yok | `#/m/saat` | 390/k23 |
+
+## 8. Kritik B akışı (D3 kabulü)
+
+1. Rol **Tesis yöneticisi** → Özet'teki demo bandı → Rezervasyonlar · Bugün → Kaan Yılmaz 20:00 **Tamamlandı** → onay → "5/5 tamamladı, kupon verildi"
+   (Alternatif: rol **Müşteri Kaan** → Rezervasyonlarım → "Demo: maç oynandı")
+2. Rol **Müşteri Kaan Yılmaz** → Avantajlarım'da yeni %20 kupon → Keşfet → Demo Arena → Müsaitliğe bak → Çarşamba 22:00 Halı Saha 1 → özet: kupon seçili, ₺2.400 − ₺480 = **₺1.920**
+3. Olleyy ile öde → önce **başarısız** (kupon geri yüklendi) → Tekrar dene → **başarılı** → Rezervasyonlarım
+4. Rol **Tesis yöneticisi** → Rapor'da "Kupon kullanıldı" hareketi, program bütçesinde ₺480 artış
+
+Alternatif yollar: yanlış tesis (Demo Kuzey'de kupon devre dışı), süresi dolan kupon (Kasım), padel kortu kapsam dışı, Can Ural aylık sınır (Ocak tarihinde açılır), müşteri iptali (kupon geri yüklenir, damga yok), tesis "Gelmedi" (damga yok), tamamlanmış rezervasyonun iadesi (damga veya kazanılmış kupon geri alınır), bütçesi dolmuş program, duraklat / sürdür / sonlandır, kural düzenlemesi (yeni sürüm).
+
+## 9. Story kapsamı (D3)
+
+| ID | Teslim | Nerede |
+|---|---|---|
+| LOY-01 | Normal rezervasyon tamamlanma / ödeme / iptal / iade görsel durum akışı | B1-02, B1-02a, B1-03, B2-06, B2-07 |
+| LOY-02 | Tesis sadakat programı yönetimi, koşul ve bütçe | B1-06, B1-07, B1-08 |
+| LOY-03 | Kazanım geçmişi, geri alma / durum açıklaması | B1-03, B1-05, B1-09, B2-09 |
+| LOY-04 | Müşteri avantajları ve koşullar | B2-01, B2-02, B2-09 |
+| LOY-05 | Checkout'ta kupon/ödül seçimi ve fiyat özeti | B2-04, B2-05, B2-06 |
+| LOY-06 | İptal / iade / no-show ve ödül geçmişi | B1-02a, B1-03, B2-07, B2-08 |
+| LOY-07 | Tesis loyalty raporu ve bütçe | B1-06, B1-09 |
+| LOY-08 | Favoriler / geçmişten yeniden rezervasyon | B2-07, B2-10, B2-11 |
+
+LOY-09…13, 15, 16 bu dilimde yoktur. LOY-14 kapsam dışıdır.

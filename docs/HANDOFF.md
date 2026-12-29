@@ -1,4 +1,4 @@
-# Yazılım Ekibine Devir Notu (D0–D2 taslağı)
+# Yazılım Ekibine Devir Notu (D0–D3 taslağı)
 
 > Bu not, `prototype/` içindeki tıklanabilir tasarımın **neyi gösterdiğini** ve üretimde **hangi kuralların gerektiğini** doğal dille anlatır.
 > Prototip üretim kodu değildir. Giriş, yetki, ödeme, bildirim, dosya saklama ve veri kaydı yalnız tarayıcıda taklit edilir (localStorage).
@@ -149,3 +149,82 @@ D1'de hiçbir yerde gerçek SMS, e-posta veya push yoktur. Davet, ret bilgisi ve
 12. Ay ortası kayıtta oransal aidat.
 13. Aynı kişinin hem veli hem antrenör olması durumunda rol geçişi.
 14. Gecikme hatırlatmasının sıklığı ve otomatik mi elle mi olacağı.
+
+
+---
+
+# D3 · Rezervasyon tesisi Loyalty (LOY-01…08)
+
+Loyalty yalnız **rezervasyon tesisi** paneline eklenir. Spor okulu (kulüp) panelinde Loyalty menüsü yoktur; çocuk, veli ve aidat verisi loyalty alanına taşınmaz. Garantili maç ve katılımcı tahsilatı yoktur (LOY-14 kapsam dışı).
+
+## 15. Roller ve demo verisi
+
+- **Tesis yöneticisi (Tolga Er)** · Demo Arena Spor Tesisleri: Halı Saha 1 (kapalı), Halı Saha 2 (açık), Padel Kort 1. İkinci ve üçüncü tesis (Demo Kuzey Halı Saha, Demo Sahil Padel) yalnız "yanlış tesis" durumunu göstermek içindir ve programı yoktur.
+- **Müşteri Kaan Yılmaz:** 4/5 damga, Kasım'da süresi dolmuş bir kupon, bugün 20:00 onaylı rezervasyon (kritik B akışının başlangıcı), bir iptal ve bir padel rezervasyonu.
+- **Müşteri Can Ural:** Bu ay 2 ödül kullandı (aylık sınır dolu), aktif bir kuponu var; geçmişinde bir gelmedi (no-show) ve iade ile geri alınan bir damga var.
+- Programlar: **lp1** "5. maç bizden %20" (aktif, sürüm 2), **lp2** "Gündüz padel kuponu" (bütçe doldu), **lp3** "Yaz akşam kampanyası" (sona erdi).
+- Rol geçişi demo çubuğundan yapılır; tüm roller aynı veri setini kullanır.
+
+## 16. Örnek değerler: tek yerde
+
+Eşik (5), ödül (%20, en fazla ₺600), kupon süresi (30 gün), aylık kullanım sınırı (2), dönem bütçesi (₺15.000) ve saatlik saha ücretleri (₺2.400 / ₺2.000 / ₺1.200 …) **onaylı ticari karar değildir**. Hepsi `prototype/loyalty-data.js` başındaki `LOY_EXAMPLE` bloğundadır. Ürün sahibinin fiyat çalışması geldiğinde yalnız bu blok değiştirilir; ekranlar bu değerlerden üretilir. Arayüzde ilgili alanlar "ÖRNEK DEĞER" etiketi taşır.
+
+## 17. Kazanım kuralı (LOY-01)
+
+- Damga **yalnız** şu koşullar birlikte sağlanınca verilir: rezervasyon programın tesisinde ve kapsamındaki sahada, ödeme **Olleyy ile online** yapılmış ve doğrulanmış, tesis rezervasyonu **Tamamlandı** olarak işaretlemiş, program **aktif**.
+- **Tamamlandı** işareti tesis tarafındadır (prototipte Rezervasyonlar ekranı; müşteri tarafında yalnız demo amaçlı "Demo: maç oynandı" düğmesi vardır, üründe yoktur).
+- Aynı rezervasyon bir kez sayılır (tekilleştirme). Tekrar işaretleme yeni damga üretmez.
+- Eşiğe ulaşınca kupon verilir, ilerleme 0'dan başlar. Kupon, verildiği kural sürümünü taşır.
+- **Sayılmayanlar:** iptal, gelmedi (no-show), iade edilen rezervasyon, online ödemesi doğrulanmayan rezervasyon, kapsam dışı saha (ör. padel). Bunlar geçmişte "Damga yok" satırıyla ve nedeniyle görünür.
+
+## 18. İptal, gelmedi, iade ve geri alma (LOY-06, LOY-03)
+
+| Olay | Damga | Kullanılan kupon |
+|---|---|---|
+| Müşteri iptali (oynanmadan) | Verilmez | Geri yüklenir (süresi dolmadıysa) |
+| Gelmedi (tesis işaretler) | Verilmez | Geri yüklenir |
+| Tamamlanmış rezervasyonun iadesi | Geri alınır | Geri yüklenir |
+| İade edilen rezervasyon kupon kazandırmıştı, kupon kullanılmadı | Kupon **geri alınır**, ilerleme eşik−1 olur | — |
+| İade edilen rezervasyon kupon kazandırmıştı, kupon kullanıldı | Geri alınmaz | **Açık karar** (§21) |
+
+- Hiçbir bakiye elle değiştirilemez; düzeltme yalnız rezervasyon durumunun değişmesiyle olur. Hareket geçmişi salt okunurdur.
+- Üründe olay ve işlem kaydı, denetim izi ve ledger modelini yazılım ekibi tasarlar; prototipteki geçmiş yalnız görsel akıştır.
+
+## 19. Checkout'ta avantaj seçimi (LOY-05, LOY-04)
+
+- Rezervasyon özetinde müşterinin kuponları **kullanılabilir** ve **kullanılamayan** diye ayrılır. Kullanılabilir ilk kupon önceden seçilidir; müşteri "Avantaj kullanmadan devam et" diyebilir, kupon saklanır.
+- Kullanılamama nedenleri (öncelik sırasıyla): kullanıldı, geri alındı, **süresi doldu**, başka rezervasyona ayrıldı, **yanlış tesis**, **kapsam dışı saha**, program duraklatıldı veya **bütçe doldu**, **aylık sınır doldu** (sonraki ayın tarihi için kullanılabilir), bütçe bu indirime yetmiyor.
+- İndirim: yüzde × saha ücreti, üst sınırla kesilir (örnek: ₺2.400 × %20 = ₺480).
+- "Olleyy ile online öde" adımına geçince kupon **ayrılır**. Ödeme başarılı → **kullanıldı**, tesis bütçesinden düşer, aylık sayaç artar. Ödeme başarısız veya vazgeç → kupon **geri yüklenir**, rezervasyon oluşmaz, saat tutulmaz.
+- Ödeme ekranı kart bilgisi istemez. **Tesiste ödeme seçeneği yoktur.** Cüzdan, bakiye, para çekme veya transfer yoktur; yeni komisyon veya ücret kalemi yoktur.
+- Saat, ödeme adımına geçerken yeniden kontrol edilir; dolmuşsa müşteri saat seçimine döner.
+
+## 20. Tesis program yönetimi ve rapor (LOY-02, LOY-07)
+
+- **Program alanları:** ad, ödül tipi (ziyaret/damga kartı veya tek kupon), eşik, indirim türü ve değeri, üst sınır, kupon süresi, geçerli sahalar (en az biri zorunlu), geçerli gün/saat, aylık kullanım sınırı, bütçe, sponsor, başlangıç ve bitiş (bitiş başlangıçtan sonra).
+- **Durumlar:** Taslak → Aktif ⇄ Duraklatıldı → Sona erdi. Bütçe dolunca durum **Bütçe doldu** olur ve yeni damga/ödül verilmez; bütçe artırılınca yeniden aktif olur. Sona eren program yeniden başlatılamaz, kopyası oluşturulabilir.
+- **Kural değişikliği:** her kayıt yeni sürüm üretir. Verilmiş kuponlar verildiği sürümün koşullarıyla geçerli kalır; başlamış ilerleme korunur ve yeni eşiğe göre sayılır. Müşteriye değişiklik notu gösterilir (metin açık karar).
+- Duraklatma ve sonlandırma onay penceresi ister ve sonuçlarını açıkça söyler.
+- **Sponsor:** Bu dilimde indirimi tesis karşılar. Olleyy sponsorluğu ayrı ticari karardır.
+- **Rapor:** aylık rezervasyon, tamamlanan, damga, ödül, kullanım, gelmedi/iptal-iade, toplam indirim; program bütçeleri; türe göre süzülebilen salt okunur hareket geçmişi. CSV yalnız tasarım.
+- **Veri kapsamı:** yalnız bu tesise ait rezervasyon ve müşteri; telefon maskeli, sadakat için ek kişisel veri istenmez.
+- Mevcut Olleyy ekranları (Takvim, Kampanyalar, Sahalar ve Fiyatlar, Tesis Ayarları) menüde "mevcut" etiketiyle durur ve bu prototipte değişmez. Rezervasyonlar ekranına yalnız "Loyalty etkisi" sütunu ve tamamlandı / gelmedi / iade işaretlerinin sadakat sonucu eklenir.
+
+## 21. Müşteri tarafı ve tekrar rezervasyon (LOY-04, LOY-08)
+
+- Mevcut keşif → tesis detay → müsaitlik → özet → ödeme sırası korunur. Keşifte programı olan tesise "★ program adı" rozeti eklenir; tesis detayında program kartı (damga ilerlemesi) ve koşullar listesi görünür.
+- Müsaitlik ekranında seçilen sahanın programa dahil olup olmadığı yazılır.
+- **Avantajlarım:** kullanılabilir kuponlar (tesis, kapsam, üst sınır, son kullanım), kazanım ve kullanım geçmişi, geçmiş kuponlar, programlarım.
+- **Tekrar rezervasyon:** Geçmiş rezervasyondan veya Favoriler'den başlatılır. Aynı tesis ve saha seçili gelir, bu haftanın aynı günü ve saati boşsa önerilir. Müşteri müsaitliği ve **güncel fiyatı** yeniden görür ve onaylar; **otomatik ödeme yapılmaz**.
+- Müşteri arayüzü duyarlıdır: masaüstünde üst menü ve iki sütun, 860px altında alt menü ve tek sütun.
+
+## 22. D3 açık kararları
+
+15. Gerçek eşik, oran, üst sınır, süre, aylık sınır ve bütçe değerleri (ürün sahibinin fiyat çalışması).
+16. İade edilen rezervasyonla kazanılmış ve **kullanılmış** kupon: geri alınmaz mı, sonraki ödülden mi düşülür?
+17. Kampanya indirimi ile sadakat kuponu aynı rezervasyonda birleşebilir mi?
+18. Müşteri iptalinde kuponun geri yüklenmesi tesisin iptal süresine bağlı mı?
+19. Kural değişikliğinde müşteriye bildirim gidip gitmeyeceği ve metni.
+20. Bütçe azaldığında (ör. %80) tesise uyarı gönderilmesi.
+21. Kuponun yalnız bir sahada mı yoksa tesisin tüm sahalarında mı geçerli olacağının varsayılanı.
+22. "Tamamlandı" işaretinin elle mi, rezervasyon bitişinden belirli süre sonra otomatik mi olacağı.

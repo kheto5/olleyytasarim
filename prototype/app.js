@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var STORE_KEY = "olleyy-proto-d2-v1";
+  var STORE_KEY = "olleyy-proto-d3-v1";
   var OP = window.OP = window.OP || { routes: {}, seeders: [], adminViews: {} };
   var S; // uygulama durumu
   var lastFocus = null;
@@ -162,14 +162,14 @@
     if (sec === "basvuru-formu") { root.innerHTML = demoBar() + viewPublicForm(r.q); bindDemoBar(); window.scrollTo(0, 0); return; }
     var role = S.ui.role || "yonetici";
     if (role !== "yonetici") {
-      var home = role === "antrenor" ? "antrenor" : "veli";
+      var home = { antrenor: "antrenor", veli: "veli", tesis: "tesis", musteri: "m" }[role] || "veli";
       if (sec !== home) { history.replaceState(null, "", "#/" + home); r = parseHash(); p = r.parts; sec = home; }
       var out = OP.routes[home] ? OP.routes[home](p, r.q) : { html: "", title: "" };
       root.innerHTML = demoBar() + out.html; bindDemoBar(); document.title = out.title + " · Olleyy (tasarım prototipi)"; window.scrollTo(0, 0);
       if (out.after) out.after();
       return;
     }
-    if (sec === "antrenor" || sec === "veli") { history.replaceState(null, "", "#/panel"); sec = "panel"; p = ["panel"]; }
+    if (sec === "antrenor" || sec === "veli" || sec === "tesis" || sec === "m") { history.replaceState(null, "", "#/panel"); sec = "panel"; p = ["panel"]; }
     if (sec === "panel") html = shell("panel", crumb([["Özet"]]), viewDashboard());
     else if (sec === "basvurular" && p[1]) html = viewApplicationDetail(p[1]);
     else if (sec === "basvurular") html = shell("basvurular", crumb([["Özet", "#/panel"], ["Başvurular"]]), viewApplications(r.q));
@@ -192,14 +192,18 @@
     return '<div class="demo-bar" role="region" aria-label="Demo kontrolleri"><span class="tag">DEMO</span><span class="hide-m">Tasarım prototipi · gerçek giriş, ödeme veya bildirim yok</span>' +
       '<label><span class="hide-m">Rol</span> <select id="demo-role" aria-label="Demo rolü">' + roleOptions() + "</select></label>" +
       (S.ui.role === "yonetici" || !S.ui.role ? '<label><span class="hide-m">Şube</span> <select id="demo-branch" aria-label="Şube bağlamı"><option value="all"' + (S.ui.branch === "all" ? " selected" : "") + ">Tüm şubeler</option>" + S.branches.map(function (b) { return '<option value="' + b.id + '"' + (S.ui.branch === b.id ? " selected" : "") + ">" + esc(b.name) + "</option>"; }).join("") + "</select></label>" : "") +
-      '<span class="spacer"></span><a href="#/basvuru-formu" style="color:#fde68a;font-weight:700" class="hide-m">Veli başvuru formu (önizleme)</a><button data-act="reset">Demoyu sıfırla</button></div>';
+      '<span class="spacer"></span>' + (S.ui.role === "tesis" || S.ui.role === "musteri" ? "" : '<a href="#/basvuru-formu" style="color:#fde68a;font-weight:700" class="hide-m">Veli başvuru formu (önizleme)</a>') + '<button data-act="reset">Demoyu sıfırla</button></div>';
   }
   function roleOptions() {
-    var cur = S.ui.role === "antrenor" ? "antrenor:" + S.ui.coachId : (S.ui.role === "veli" ? "veli:" + S.ui.parent : "yonetici");
+    var cur = S.ui.role === "antrenor" ? "antrenor:" + S.ui.coachId : (S.ui.role === "veli" ? "veli:" + S.ui.parent : (S.ui.role === "tesis" ? "tesis" : (S.ui.role === "musteri" ? "musteri:" + S.ui.customerId : "yonetici")));
     var opts = [["yonetici", "Kulüp yöneticisi (Gül Aksoy)"]];
     S.coaches.forEach(function (c) { opts.push(["antrenor:" + c.id, "Antrenör: " + c.name]); });
     demoParents().forEach(function (pn) { var n = S.athletes.filter(function (a) { return a.parent === pn; }).length; opts.push(["veli:" + pn, "Veli: " + pn + (n > 1 ? " (" + n + " çocuk)" : "")]); });
-    return options(opts, cur);
+    var club = '<optgroup label="Spor okulu · ' + esc(S.club.name) + '">' + options(opts, cur) + "</optgroup>";
+    if (!S.loy) return club;
+    var fo = [["tesis", "Tesis yöneticisi (" + S.loy.adminName + ")"]];
+    S.loy.customers.filter(function (c) { return c.demo; }).forEach(function (c) { fo.push(["musteri:" + c.id, "Müşteri: " + c.name + " (Olleyy app/web)"]); });
+    return club + '<optgroup label="Rezervasyon tesisi · ' + esc(S.loy.facilities[0].name) + '">' + options(fo, cur) + "</optgroup>";
   }
   function demoParents() {
     var base = (S.demoParents || []).slice();
@@ -209,6 +213,8 @@
   function setRole(v) {
     if (v === "yonetici") { S.ui.role = "yonetici"; save(); go("#/panel"); toast("Rol: kulüp yöneticisi"); return; }
     var k = v.split(":"), rest = k.slice(1).join(":");
+    if (v === "tesis") { S.ui.role = "tesis"; save(); go("#/tesis"); if (location.hash === "#/tesis") render(); toast("Rol: tesis yöneticisi"); return; }
+    if (k[0] === "musteri") { S.ui.role = "musteri"; S.ui.customerId = rest; save(); go("#/m"); if (location.hash === "#/m") render(); toast("Rol: müşteri " + byId(S.loy.customers, rest).name); return; }
     if (k[0] === "antrenor") { S.ui.role = "antrenor"; S.ui.coachId = rest; save(); go("#/antrenor"); if (location.hash === "#/antrenor") render(); toast("Rol: antrenör " + coach(rest).name); }
     else { S.ui.role = "veli"; S.ui.parent = rest; var kids = S.athletes.filter(function (a) { return a.parent === rest; }); S.ui.childId = kids[0] ? kids[0].id : null; save(); go("#/veli"); if (location.hash === "#/veli") render(); toast("Rol: veli " + rest); }
   }
