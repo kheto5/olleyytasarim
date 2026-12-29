@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Görünüm alanı testi</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#ddd}header{padding:6px 10px;font-size:12px;background:#222;color:#fff}iframe{display:block;border:0;background:#fff;margin:0 auto}</style></head>
+<body><header id="h"></header><iframe id="f" title="Prototip"></iframe>
+<script>
+// Gerçek tarayıcıda dar ekran testi: prototipi verilen genişlikte bir iframe içinde açar (iframe kendi görünüm alanıdır, medya sorguları bu genişliğe göre çalışır).
+var q = new URLSearchParams(location.search), w = Number(q.get("w") || 390), h = Number(q.get("h") || 844), hash = q.get("hash") || "";
+var f = document.getElementById("f"); f.style.width = w + "px"; f.style.height = h + "px";
+f.src = "../prototype/index.html" + (hash ? "#" + hash : "");
+document.getElementById("h").textContent = "Görünüm alanı " + w + "×" + h + " px · gerçek tarayıcı, iframe";
+</script></body></html>
