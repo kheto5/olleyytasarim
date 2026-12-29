@@ -530,3 +530,22 @@ dl.kv dd { margin: 0; font-weight: 600; }
   .cshell .mnav { display: grid; }
   .sticky-side { position: static; }
 }
+
+/* ---------- D4 · Sosyal bağlılık (kapsam onayı bekliyor) ---------- */
+.cprof { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink-900); border-radius: var(--r-pill); padding: 2px 10px 2px 2px; }
+.cprof.active, .cprof:hover { background: var(--brand-100); }
+.avs { display: flex; }
+.avs .avatar { border: 2px solid var(--surface); margin-left: -6px; }
+.avs .avatar:first-child { margin-left: 0; }
+.check-col { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+.check-col label, .check-inline { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; min-height: 32px; }
+.check-col input, .check-inline input, .switch-row input { accent-color: var(--brand-500); width: 18px; height: 18px; flex: none; }
+.switch-row { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; padding: 6px 0; }
+.switch-row input { margin-top: 2px; }
+.stat .lbl { display: block; font-size: var(--fs-12); font-weight: 700; color: var(--ink-500); }
+.stat .val { display: block; font-size: var(--fs-24, 24px); font-weight: 800; margin: 2px 0; overflow-wrap: anywhere; }
+code.small { background: var(--surface-2, #f4f2f7); border-radius: 6px; padding: 6px 8px; overflow-wrap: anywhere; }
+@media (max-width: 860px) {
+  .cprof { padding: 2px; flex: none; }
+  .mnav a { font-size: 10px; }
+}

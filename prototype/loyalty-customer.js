@@ -16,10 +16,10 @@
   var SLOTS = ["10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00", "20:00", "21:00", "22:00", "23:00"];
 
   function cshell(tab, title, sub, body, back) {
-    var nav = [["", "⌕", "Keşfet"], ["rezervasyonlar", "▦", "Rezervasyonlarım"], ["avantajlar", "★", "Avantajlarım"], ["favoriler", "♡", "Favoriler"]];
-    var n = activeCoupons().length;
-    function link(x, cls) { var on = tab === x[0]; return '<a href="#/m' + (x[0] ? "/" + x[0] : "") + '" class="' + (on ? "active" : "") + '"' + (on ? ' aria-current="page"' : "") + ">" + (cls ? '<span class="ico" aria-hidden="true">' + x[1] + "</span>" : "") + (cls && x[0] === "rezervasyonlar" ? "Rezervasyon" : x[2]) + (x[0] === "avantajlar" && n ? '<span class="dotn y">' + n + "</span>" : "") + "</a>"; }
-    return '<div class="cshell"><header class="ctop' + (back ? " has-back" : "") + '"><div class="in">' + (back ? '<a class="mback" href="' + back + '" aria-label="Geri">‹</a>' : "") + '<a class="logo" href="#/m" aria-label="Olleyy ana sayfa"><span class="word">olleyy</span></a><div class="mttl">' + esc(title) + (sub ? '<span class="sub">' + esc(sub) + "</span>" : "") + '</div><nav class="cnav" aria-label="Ana menü">' + nav.map(function (x) { return link(x); }).join("") + '</nav><span class="spacer dsk"></span><div class="row dsk"><div class="avatar sm' + OP.avatarClass(me().id) + '" aria-hidden="true">' + esc(me().name.split(" ").map(function (x) { return x[0]; }).join("")) + '</div><span class="strong">' + esc(me().name) + "</span></div></div></header>" +
+    var nav = [["", "⌕", "Keşfet"], ["rezervasyonlar", "▦", "Rezervasyonlarım"], ["avantajlar", "★", "Avantajlarım"], ["gruplar", "☷", "Gruplar"], ["favoriler", "♡", "Favoriler"]];
+    var n = activeCoupons().length, sn = OP.mHooks ? OP.mHooks.navBadge() : 0;
+    function link(x, cls) { var on = tab === x[0]; return '<a href="#/m' + (x[0] ? "/" + x[0] : "") + '" class="' + (on ? "active" : "") + '"' + (on ? ' aria-current="page"' : "") + ">" + (cls ? '<span class="ico" aria-hidden="true">' + x[1] + "</span>" : "") + (cls && x[0] === "rezervasyonlar" ? "Rezervasyon" : x[2]) + (x[0] === "avantajlar" && n ? '<span class="dotn y">' + n + "</span>" : "") + (x[0] === "gruplar" && sn ? '<span class="dotn">' + sn + "</span>" : "") + "</a>"; }
+    return '<div class="cshell"><header class="ctop' + (back ? " has-back" : "") + '"><div class="in">' + (back ? '<a class="mback" href="' + back + '" aria-label="Geri">‹</a>' : "") + '<a class="logo" href="#/m" aria-label="Olleyy ana sayfa"><span class="word">olleyy</span></a><div class="mttl">' + esc(title) + (sub ? '<span class="sub">' + esc(sub) + "</span>" : "") + '</div><nav class="cnav" aria-label="Ana menü">' + nav.map(function (x) { return link(x); }).join("") + '</nav><span class="spacer dsk"></span><a class="cprof' + (tab === "profil" ? " active" : "") + '" href="#/m/profil" aria-label="Profilim: ' + esc(me().name) + '"><span class="avatar sm' + OP.avatarClass(me().id) + '" aria-hidden="true">' + esc(me().name.split(" ").map(function (x) { return x[0]; }).join("")) + '</span><span class="strong dsk">' + esc(me().name) + "</span></a></div></header>" +
       '<main class="cbody" id="content">' + body + '</main><nav class="mnav" aria-label="Alt menü">' + nav.map(function (x) { return link(x, true); }).join("") + "</nav></div>";
   }
   function progCard(f, opts) {
@@ -110,7 +110,7 @@
   function viewResult(q) {
     var a = (L().attempts || []).filter(function (x) { return x.ref === q.ref; })[0]; if (!a) return viewBookings({});
     var b = a.booking ? Y.booking(a.booking) : null, body;
-    if (a.status === "basarili") body = '<div class="result ok"><div class="ri" aria-hidden="true">✓</div><h1>Rezervasyonunuz onaylandı</h1><div>' + esc(Y.fac(b.facility).name) + " · " + esc(fieldName(b.field)) + "<br>" + esc(dlong(b.date)) + " " + b.start + '</div><div style="font-size:24px;font-weight:800">' + OP.money(b.price - b.discount) + "</div>" + (b.discount ? '<span class="badge b-success">Sadakat kuponu kullanıldı · −' + OP.money(b.discount) + "</span>" : "") + '<div class="small muted">Ödeme referansı ' + esc(a.ref) + ". Maç bitince tesis rezervasyonu tamamlandı olarak işaretler; uygunsa damganız o zaman eklenir.</div><a class=\"btn btn-primary\" href=\"#/m/rezervasyonlar\">Rezervasyonlarım</a></div>";
+    if (a.status === "basarili") body = '<div class="result ok"><div class="ri" aria-hidden="true">✓</div><h1>Rezervasyonunuz onaylandı</h1><div>' + esc(Y.fac(b.facility).name) + " · " + esc(fieldName(b.field)) + "<br>" + esc(dlong(b.date)) + " " + b.start + '</div><div style="font-size:24px;font-weight:800">' + OP.money(b.price - b.discount) + "</div>" + (b.discount ? '<span class="badge b-success">Sadakat kuponu kullanıldı · −' + OP.money(b.discount) + "</span>" : "") + '<div class="small muted">Ödeme referansı ' + esc(a.ref) + ". Maç bitince tesis rezervasyonu tamamlandı olarak işaretler; uygunsa damganız o zaman eklenir.</div>" + (OP.mHooks ? OP.mHooks.resultSection(b) : "") + "<a class=\"btn btn-primary\" href=\"#/m/rezervasyonlar\">Rezervasyonlarım</a></div>";
     else if (a.status === "basarisiz") body = '<div class="result bad"><div class="ri" aria-hidden="true">!</div><h1>Ödeme alınamadı</h1><div>Banka onayı alınamadı (demo). Rezervasyon oluşmadı, saat sizin için tutulmadı.</div>' + (a.coupon ? '<span class="badge b-info">Ayrılan kuponunuz geri yüklendi</span>' : "") + '<button class="btn btn-primary" data-act="m-retry">Tekrar dene</button><a class="btn btn-ghost" href="#/m">Keşfete dön</a></div>';
     else body = '<div class="result neutral"><div class="ri" aria-hidden="true">×</div><h1>Ödemeden vazgeçtiniz</h1><div>Rezervasyon oluşmadı.' + (a.coupon ? " Kuponunuz kullanılmadı." : "") + '</div><a class="btn btn-primary" href="#/m/ozet">Özete dön</a></div>';
     return cshell("rezervasyonlar", "Sonuç", "", '<div class="card" style="max-width:560px;width:100%;margin:0 auto">' + body + "</div>");
@@ -125,7 +125,7 @@
   }
   function bookingCard(b) {
     var up = b.status === "onaylandi";
-    return '<section class="card card-pad stack" style="gap:8px"><div class="row"><a class="strong" style="flex:1;color:inherit;text-decoration:none" href="#/m/rezervasyon/' + b.id + '">' + esc(Y.fac(b.facility).name) + "</a>" + Y.bkBadge(b) + '</div><div class="small muted">' + esc(dshort(b.date)) + " " + b.start + " · " + esc(fieldName(b.field)) + " · " + OP.money(b.price - b.discount) + "</div>" + (effectLine(b) ? '<div class="small">' + esc(effectLine(b)) + "</div>" : "") +
+    return '<section class="card card-pad stack" style="gap:8px"><div class="row"><a class="strong" style="flex:1;color:inherit;text-decoration:none" href="#/m/rezervasyon/' + b.id + '">' + esc(Y.fac(b.facility).name) + "</a>" + Y.bkBadge(b) + '</div><div class="small muted">' + esc(dshort(b.date)) + " " + b.start + " · " + esc(fieldName(b.field)) + " · " + OP.money(b.price - b.discount) + "</div>" + (effectLine(b) ? '<div class="small">' + esc(effectLine(b)) + "</div>" : "") + (OP.mHooks ? OP.mHooks.cardLine(b) : "") +
       '<div class="row wrap">' + (up ? '<button class="btn btn-secondary btn-sm" data-act="m-cancel" data-id="' + b.id + '">İptal et</button>' + (b.date <= OP.S.today ? '<button class="btn btn-ghost btn-sm" data-act="m-demo-play" data-id="' + b.id + '" title="Yalnız demo: üründe tesis işaretler">Demo: maç oynandı</button>' : "") : '<button class="btn btn-secondary btn-sm" data-act="m-rebook" data-id="' + b.id + '">↻ Tekrar rezervasyon</button>') + "</div></section>";
   }
   function viewBookings(q) {
@@ -139,7 +139,7 @@
   function viewBooking(id) {
     var b = Y.booking(id); if (!b || b.customer !== me().id) return viewBookings({});
     var es = L().events.filter(function (e) { return e.booking === b.id; });
-    return cshell("rezervasyonlar", "Rezervasyon", Y.fac(b.facility).name, '<div class="cgrid"><div class="stack">' + bookingCard(b) + '<section class="card card-pad stack"><span class="strong">Durum geçmişi</span><ul class="timeline"><li><div>Olleyy ile online ödendi · ' + OP.money(b.price - b.discount) + "</div></li>" + (b.discount ? '<li class="gift"><div>Sadakat kuponu kullanıldı · −' + OP.money(b.discount) + "</div></li>" : "") + es.filter(function (e) { return e.type !== "kullanim"; }).map(function (e) { return '<li class="' + Y.EVT[e.type][2] + '"><div>' + esc(e.note) + '</div><div class="small muted">' + esc(e.at) + "</div></li>"; }).join("") + (b.status === "iptal" ? '<li class="neg"><div>İptal edildi, ödeme iade edildi</div></li>' : "") + "</ul></section></div>" + (progCard(Y.fac(b.facility)) || "<div></div>") + "</div>", "#/m/rezervasyonlar");
+    return cshell("rezervasyonlar", "Rezervasyon", Y.fac(b.facility).name, '<div class="cgrid"><div class="stack">' + bookingCard(b) + '<section class="card card-pad stack"><span class="strong">Durum geçmişi</span><ul class="timeline"><li><div>Olleyy ile online ödendi · ' + OP.money(b.price - b.discount) + "</div></li>" + (b.discount ? '<li class="gift"><div>Sadakat kuponu kullanıldı · −' + OP.money(b.discount) + "</div></li>" : "") + es.filter(function (e) { return e.type !== "kullanim"; }).map(function (e) { return '<li class="' + Y.EVT[e.type][2] + '"><div>' + esc(e.note) + '</div><div class="small muted">' + esc(e.at) + "</div></li>"; }).join("") + (b.status === "iptal" ? '<li class="neg"><div>İptal edildi, ödeme iade edildi</div></li>' : "") + "</ul></section></div><div class=\"stack\">" + (OP.mHooks ? OP.mHooks.bookingSection(b) : "") + (progCard(Y.fac(b.facility)) || "") + "</div></div>", "#/m/rezervasyonlar");
   }
 
   /* Avantajlarım (LOY-03, LOY-04) */
@@ -165,6 +165,7 @@
       '</div><div class="stack"><h2 class="sec">Son oynadıklarım</h2>' + (recent.length ? recent.map(function (b) { return '<section class="card card-pad stack" style="gap:6px"><div class="strong">' + esc(Y.fac(b.facility).name) + '</div><div class="small muted">' + esc(OP.DAYS[wd(b.date)]) + " " + b.start + " · " + esc(fieldName(b.field)) + '</div><button class="btn btn-secondary btn-sm" style="align-self:flex-start" data-act="m-rebook" data-id="' + b.id + '">↻ Aynı saha ve saati öner</button></section>'; }).join("") : '<div class="card card-pad small muted">Tamamlanan rezervasyon yok.</div>') + "</div></div>");
   }
 
+  OP.cshell = cshell;
   OP.routes.m = function (p, q) {
     var s = p[1], html;
     if (!s) html = viewHome(q);
@@ -177,6 +178,7 @@
     else if (s === "rezervasyon") html = viewBooking(p[2]);
     else if (s === "avantajlar") html = viewAdvantages(q);
     else if (s === "favoriler") html = viewFavorites();
+    else if (OP.mRoutes && OP.mRoutes[s]) html = OP.mRoutes[s](p[2], q);
     else html = viewHome(q);
     return { html: html, title: "Olleyy" };
   };
@@ -203,6 +205,7 @@
     L().attempts = L().attempts || [];
     if (r === "basarili") {
       var b = { id: "r" + (++L().seq), facility: d.facility, field: d.field, customer: me().id, date: d.date, start: d.slot, end: String(Number(d.slot.slice(0, 2)) + 1).padStart(2, "0") + ":00", price: x.price, discount: d.disc || 0, coupon: d.coupon || null, pay: "odendi", status: "onaylandi" };
+      if (d.group) b.groupHint = d.group;
       L().bookings.push(b); L().slotsTaken[Y.slotKey(b.facility, b.field, b.date, b.start)] = true; at.booking = b.id;
       if (c) { c.status = "kullanildi"; c.booking = b.id; var p = Y.prog(c.program); p.spent = (p.spent || 0) + b.discount; if (p.status === "aktif" && p.spent >= p.budget) { p.status = "butce"; Y.ev(me().id, p.id, b.id, "yok", "Program bütçesi doldu; yeni damga ve ödül durduruldu"); } Y.ev(me().id, c.program, b.id, "kullanim", "Kupon kullanıldı, −" + OP.money(b.discount)); }
       OP.S.ui.draft = null;

@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var STORE_KEY = "olleyy-proto-d3-v1";
+  var STORE_KEY = "olleyy-proto-d4-v1";
   var OP = window.OP = window.OP || { routes: {}, seeders: [], adminViews: {} };
   var S; // uygulama durumu
   var lastFocus = null;

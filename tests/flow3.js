@@ -102,7 +102,7 @@ const radio = async v => { const el = d.querySelector(`input[name="adv"][value="
   assert(!/kart numarası|CVV|tesiste öde\b|cüzdan|para çek/i.test(src) && /tesiste ödeme seçeneği yoktur/.test(src), 'no card fields, no pay-at-facility, no wallet');
   assert(!/garanti/i.test(src), 'no guaranteed match');
   // persistence
-  w.OP.save(); assert(JSON.parse(w.localStorage.getItem('olleyy-proto-d3-v1')).loy.programs.length >= 4, 'state persisted');
+  w.OP.save(); assert(JSON.parse(w.localStorage.getItem('olleyy-proto-d4-v1')).loy.programs.length >= 4, 'state persisted');
   console.log('\nchecks:', okc, 'errors:', errors.length); errors.forEach(e => console.log('  ' + e)); console.log(errors.length ? 'FAILED' : 'ALL GOOD');
   process.exit(errors.length ? 1 : 0);
 })().catch(e => { console.log('CRASH', e.message, errors); process.exit(2); });
