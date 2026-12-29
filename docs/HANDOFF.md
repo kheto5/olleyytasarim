@@ -1,4 +1,4 @@
-# Yazılım Ekibine Devir Notu (D1 taslağı)
+# Yazılım Ekibine Devir Notu (D0–D2 taslağı)
 
 > Bu not, `prototype/` içindeki tıklanabilir tasarımın **neyi gösterdiğini** ve üretimde **hangi kuralların gerektiğini** doğal dille anlatır.
 > Prototip üretim kodu değildir. Giriş, yetki, ödeme, bildirim, dosya saklama ve veri kaydı yalnız tarayıcıda taklit edilir (localStorage).
@@ -16,7 +16,9 @@
 |---|---|---|
 | Yönetici | Kulübün tüm şubelerini veya seçtiği şubeyi görür | Yetki sunucuda kontrol edilmeli; arayüzde gizlemek güvenlik değildir |
 | Şube bağlamı | Seçili şube tüm listeleri ve sayaçları süzer | Şubeye özel yetkili kullanıcılar (OLB-PE-04, D2) yalnız kendi şubelerini görmeli |
-| Antrenör, veli | D1'de yok | D2'de ayrı, mobil öncelikli arayüzler. Antrenör veli finansını görmez; veli yalnız kendi çocuklarını görür |
+| Antrenör | Yalnız kendisine atanmış grupları, bu grupların derslerini ve şubelerindeki mekânları görür. Veli telefonu, aidat, maaş ve finans ekranı yoktur | Başka grubun yoklama adresi açılırsa "erişiminiz yok" gösterilir; sunucu da aynı kuralı uygulamalı |
+| Veli | Yalnız kendisine bağlı çocukları görür. Çocuk değişince tüm ekranlar o çocuğun verisine geçer; başka velinin mesajı açılmaz | Veli–çocuk eşleşmesi doğrulanmadan (davet kabulü) hiçbir sporcu verisi gösterilmez |
+| Rol değişimi | Demo şeridindeki seçiciyle | Üründe her rol kendi girişiyle gelir; aynı kişi hem antrenör hem veli olabilir (açık karar: hesap ve rol geçişi) |
 | Belge | Yönetici önizler ve indirir (maket) | Sağlık raporu gibi belgeler hassas veridir. Saklama, erişim ve silme süresi KVKK uzmanıyla belirlenmeli |
 
 ## 2. Başvuru (OLB-SP-01, OLB-SP-02)
@@ -106,5 +108,57 @@ D1'de hiçbir yerde gerçek SMS, e-posta veya push yoktur. Davet, ret bilgisi ve
 
 ## 9. Prototipin teknik notu
 
-- Dosyalar: `index.html` (giriş), `styles.css` (token ve bileşenler), `data.js` (kurgusal veri seti), `app.js` (ekranlar ve etkileşim). Harici kütüphane yok.
+- Dosyalar: `index.html` (giriş), `styles.css` (token ve bileşenler), `data.js` ve `d2-data.js` (kurgusal veri seti), `app.js` (yönetici ekranları), `coach.js` (antrenör), `parent.js` (veli), `admin-d2.js` (yönetici D2 modülleri). Harici kütüphane yok.
 - Bu dosyalar mimari öneri değildir. Üretim uygulaması kendi teknolojisiyle baştan yazılmalıdır.
+
+
+## 10. Antrenör: yoklama (OLB-AN-01…03)
+
+- Yoklama ders gününde açılır (demo yalnız bugünün derslerini açar). İptal edilmiş dersin yoklaması alınmaz.
+- **Başlatma:** "Hepsini katıldı ile başlat" (önerilen, hızlı) veya "Boş başlat". Velinin "gelemeyecek" bildirimi olan sporcu **mazeretli** ve notuyla hazır gelir.
+- Üç durum: **Katıldı / Gelmedi / Mazeretli**. Mazeretli için not isteğe bağlı.
+- İşaretlenmemiş sporcu varken kayıt düğmesi kapalıdır ve sayısı gösterilir.
+- **Tekil kayıt:** Aynı ders ve tarih için tek yoklama kaydı olur; ikinci kez kaydetmek düzeltme sayılır.
+- **Düzeltme:** Kaydedilmiş yoklamada değişiklik gerekçe ister; her değişiklik eski/yeni durum, gerekçe, kişi ve zamanla saklanır, yönetici sporcu kartında "düzeltildi" notunu görür.
+- Kaydedilen "Gelmedi" kayıtları, kulübün devamsızlık bildirimi açıksa ve veli tercihi izin veriyorsa veliye bildirim üretir (demo: yalnız metin).
+- Antrenör kendi gruplarına ders ekleyebilir, saat değiştirebilir, iptal edebilir ve telafi planlayabilir. Çakışma kuralı yöneticiyle aynıdır (aynı mekân veya aynı antrenör).
+
+## 11. Veli (OLB-VL-01…06)
+
+- **Davet:** Yönetici onayıyla veli daveti oluşur. Veli telefonuna gelen kodla daveti kabul eder (demo: herhangi 6 rakam). "Bu çocuk benim değil" kulübe bildirim olarak düşer ve hiçbir sporcu verisi gösterilmez.
+- **Çocuk seçici:** Birden fazla çocukta üstte gösterilir. Ana sayfa, program, yoklama ve ödemeler yalnız seçili çocuğun verisidir. Diğer çocuğun açık borcu yalnız "Ece için de açık ödeme var" ipucuyla belirtilir, tutarı gösterilmez.
+- **Program:** Haftalık dersler; iptal, yeni saat ve telafi etiketlenir. Veli bir ders için "gelemeyecek" bildirebilir (neden: hastalık, okul etkinliği, aile programı, diğer).
+- **Yoklama geçmişi:** Tarih, grup, antrenör, durum ve mazeret notu. Veli yoklamayı değiştiremez; yanlış kayıt için kulübe yazar.
+- **Mesajlar:** Veli–kulüp iki yönlü yazışma (konu + çocuk). Kulüp yanıtları "yeni yanıt" olarak işaretlenir. Duyurular okununca okundu sayılır (yöneticinin okunma takibine yansır).
+- **Bildirim tercihleri:** Devamsızlık, ders değişikliği, dönem yenileme, doğum günü (opt-in) ve kanal (uygulama, e-posta, SMS). Kulüp bir bildirimi kapattıysa velide pasif görünür.
+
+## 12. Olleyy ile online ödeme (CLUB-PAY-01)
+
+- Tutar, seçili çocuğun dönem kalanıdır (aidat + ek ücret kalemleri − ödenen). Prototipte kalanın tamamı ödenir; kısmi online ödeme açık karar.
+- Prototip kart bilgisi **istemez**. Üründe kart bilgisi Olleyy'nin ödeme sağlayıcısının güvenli sayfasında girilir; Olleyy veya kulüp kart verisi saklamaz.
+- **Sonuçlar:** Başarılı (borç kapanır, kanal "Olleyy online", işlem no), Başarısız (borç değişmez, "tekrar dene" ve "kulübe yaz"), Vazgeç (işlem yok). Her deneme yöneticinin Finans ekranında "Olleyy online ödemeleri" listesinde görünür.
+- Ödeme "başarılı" ancak ödeme sağlayıcısından doğrulama geldikten sonra yazılmalı; aynı borç iki kez tahsil edilmemeli (tekilleştirme, idempotency).
+- **Tesiste ödeme seçeneği müşteriye sunulmaz.** Kulübün kendi tahsilatları yalnız yönetici tarafında "iç kayıt"tır.
+
+## 13. Yönetici D2 eklemeleri
+
+- **Personel ve yetki (OLB-PE-01…04):** Roller: Kulüp yöneticisi, Şube sorumlusu, Muhasebe, Antrenör. Yetki matrisi rol bazlıdır; yönetici sütunu kilitlidir ve kulübün en az bir yöneticisi kalmalıdır. Şube erişimi kişi bazlıdır.
+- **İzin:** Antrenör talep eder, yönetici onaylar/reddeder; etkilenen ders sayısı gösterilir. İzinli günlere yedek antrenör atama akışı **açık karar**.
+- **Görev:** Başlık, atanan, son tarih, durum (açık / devam / tamam). Gecikme rozeti.
+- **Personel ödemeleri (OLB-FN-05):** Maaş − avans + prim = net; "ödendi" yalnız iç kayıttır. Avans maaştan büyük olamaz.
+- **Duyuru (OLB-IL-01, -05):** Alıcı (veliler / antrenörler), grup, kanal (en az bir). Alıcı sayısı önizlenir. Okunma oranı ve kişi listesi.
+- **Otomatik bildirimler (OLB-IL-02…04, -06):** Aç/kapat ve kanal; en az bir kanal açık kalır. Doğum günü yalnız velinin opt-in verdiği çocuklar için.
+- **Raporlar (OLB-AN-06, OLB-FN-06, CLUB-RPT-01):** Devamsızlık (tarih, grup, sporcu), aidat tahsilat (online / iç kayıt), gelir–gider (resmî muhasebe değildir), grup ve ders doluluğu. Excel/PDF yalnız önizleme.
+- **Finans ekleri:** Ek ücret (OLB-FN-03) sporcunun dönem borcuna kalem olarak eklenir. Düzenli gider şablonları (OLB-FN-04) etkin/pasif. Toplu iç kayıt (CLUB-FIN-02) seçilen sporcuların kalanını kapatır. Gecikme hatırlatması açık bakiyeli velilere örnek metinle hazırlanır.
+- **Elle dönem aidatı:** Gruba ay ortasında atanan sporcu için "bu dönem aidatı oluştur". Aynı dönem için ikinci aidat oluşmaz.
+- **Ay görünümü:** Haftalık şablondan üretilir; iptal ve telafi yalnız işlendiği haftada.
+
+## 14. D2 açık kararları
+
+8. Yoklama hangi aralıkta düzeltilebilir (ör. 7 gün)? Antrenör mü, yalnız yönetici mi?
+9. Devamsızlık bildirimi ne zaman gider: yoklama kaydında mı, ders bitiminde mi?
+10. Veli kısmi online ödeme yapabilir mi? Ek ücretler ayrı ödenebilir mi?
+11. İzinli antrenörün dersleri için yedek atama veya otomatik iptal.
+12. Ay ortası kayıtta oransal aidat.
+13. Aynı kişinin hem veli hem antrenör olması durumunda rol geçişi.
+14. Gecikme hatırlatmasının sıklığı ve otomatik mi elle mi olacağı.

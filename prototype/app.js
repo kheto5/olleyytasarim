@@ -4,7 +4,8 @@
 (function () {
   "use strict";
 
-  var STORE_KEY = "olleyy-proto-d1-v1";
+  var STORE_KEY = "olleyy-proto-d2-v1";
+  var OP = window.OP = window.OP || { routes: {}, seeders: [], adminViews: {} };
   var S; // uygulama durumu
   var lastFocus = null;
 
@@ -28,7 +29,8 @@
         n++;
       }
     });
-    d.ui = { branch: "all", seq: 2405 };
+    d.ui = { branch: "all", seq: 2405, role: "yonetici" };
+    OP.seeders.forEach(function (f) { f(d); });
     return d;
   }
   function load() {
@@ -130,8 +132,8 @@
     { id: "ders-programi", text: "Ders Programı", ico: "◷" },
     { label: "Operasyon" },
     { id: "finans", text: "Finans", ico: "₺" },
-    { id: "antrenorler", text: "Antrenörler ve Personel", ico: "♟", soon: "D2" },
-    { id: "iletisim", text: "İletişim", ico: "✆", soon: "D2" },
+    { id: "antrenorler", text: "Antrenörler ve Personel", ico: "♟", soon: "D2", count: function () { return (S.leaves || []).filter(function (x) { return x.status === "bekliyor"; }).length; } },
+    { id: "iletisim", text: "İletişim", ico: "✆", soon: "D2", count: function () { return (S.threads || []).filter(function (t) { return t.unreadAdmin; }).length; } },
     { id: "raporlar", text: "Raporlar", ico: "▤", soon: "D2" },
     { id: "ayarlar", text: "Şube ve Ayarlar", ico: "⚙", soon: "D2" }
   ];
@@ -141,7 +143,7 @@
     var nav = NAV.map(function (n) {
       if (n.label) return '<div class="group-label">' + n.label + "</div>";
       var c = n.count ? n.count() : 0;
-      return '<a href="#/' + n.id + '" class="' + (section === n.id ? "active" : "") + '"' + (section === n.id ? ' aria-current="page"' : "") + '><span class="ico" aria-hidden="true">' + n.ico + "</span>" + n.text + (c ? '<span class="count" aria-label="' + c + ' bekleyen">' + c + "</span>" : "") + (n.soon ? '<span class="soon" title="Sonraki teslim">' + n.soon + "</span>" : "") + "</a>";
+      return '<a href="#/' + n.id + '" class="' + (section === n.id ? "active" : "") + '"' + (section === n.id ? ' aria-current="page"' : "") + '><span class="ico" aria-hidden="true">' + n.ico + "</span>" + n.text + (c ? '<span class="count" aria-label="' + c + ' bekleyen">' + c + "</span>" : "") + (n.soon && !OP.adminViews[n.id] ? '<span class="soon" title="Sonraki teslim">' + n.soon + "</span>" : "") + "</a>";
     }).join("");
     var bn = [["panel", "◎", "Özet"], ["basvurular", "✉", "Başvuru"], ["sporcular", "☺", "Sporcu"], ["gruplar", "▦", "Grup"]].map(function (b) { return '<a href="#/' + b[0] + '" class="' + (section === b[0] ? "active" : "") + '"><span class="ico" aria-hidden="true">' + b[1] + "</span>" + b[2] + "</a>"; }).join("") + '<a href="#" data-act="open-nav"><span class="ico" aria-hidden="true">☰</span>Diğer</a>';
     return '<div class="shell"><aside class="sidebar" aria-label="Ana menü"><a class="logo" href="#/panel" aria-label="Olleyy Business ana sayfa"><span class="word">olleyy</span><span class="sub">Business</span></a>' +
@@ -158,6 +160,16 @@
     var root = document.getElementById("app");
     var html;
     if (sec === "basvuru-formu") { root.innerHTML = demoBar() + viewPublicForm(r.q); bindDemoBar(); window.scrollTo(0, 0); return; }
+    var role = S.ui.role || "yonetici";
+    if (role !== "yonetici") {
+      var home = role === "antrenor" ? "antrenor" : "veli";
+      if (sec !== home) { history.replaceState(null, "", "#/" + home); r = parseHash(); p = r.parts; sec = home; }
+      var out = OP.routes[home] ? OP.routes[home](p, r.q) : { html: "", title: "" };
+      root.innerHTML = demoBar() + out.html; bindDemoBar(); document.title = out.title + " · Olleyy (tasarım prototipi)"; window.scrollTo(0, 0);
+      if (out.after) out.after();
+      return;
+    }
+    if (sec === "antrenor" || sec === "veli") { history.replaceState(null, "", "#/panel"); sec = "panel"; p = ["panel"]; }
     if (sec === "panel") html = shell("panel", crumb([["Özet"]]), viewDashboard());
     else if (sec === "basvurular" && p[1]) html = viewApplicationDetail(p[1]);
     else if (sec === "basvurular") html = shell("basvurular", crumb([["Özet", "#/panel"], ["Başvurular"]]), viewApplications(r.q));
@@ -165,8 +177,9 @@
     else if (sec === "sporcular") html = shell("sporcular", crumb([["Özet", "#/panel"], ["Sporcular"]]), viewAthletes(r.q));
     else if (sec === "gruplar" && p[1]) html = viewGroup(p[1]);
     else if (sec === "gruplar") html = shell("gruplar", crumb([["Özet", "#/panel"], ["Sporcu Grupları"]]), viewGroups());
-    else if (sec === "ders-programi") html = shell("ders-programi", crumb([["Özet", "#/panel"], ["Ders Programı"]]), viewCalendar());
+    else if (sec === "ders-programi") html = shell("ders-programi", crumb([["Özet", "#/panel"], ["Ders Programı"]]), viewCalendar(r.q));
     else if (sec === "finans") html = shell("finans", crumb([["Özet", "#/panel"], ["Finans"]]), viewFinance(r.q));
+    else if (OP.adminViews[sec]) html = shell(sec, crumb([["Özet", "#/panel"], [TITLES[sec]]].concat(p[1] ? [] : [])), OP.adminViews[sec](p, r.q));
     else if (TITLES[sec]) html = shell(sec, crumb([["Özet", "#/panel"], [TITLES[sec]]]), viewLater(sec));
     else html = shell("", crumb([["Özet", "#/panel"], ["Sayfa bulunamadı"]]), '<div class="card"><div class="empty"><div class="ei">🧭</div><h3>Bu ekran prototipte yok</h3><p>Adres yanlış olabilir.</p><a class="btn btn-primary" href="#/panel">Özete dön</a></div></div>');
     root.innerHTML = demoBar() + html;
@@ -177,11 +190,31 @@
 
   function demoBar() {
     return '<div class="demo-bar" role="region" aria-label="Demo kontrolleri"><span class="tag">DEMO</span><span class="hide-m">Tasarım prototipi · gerçek giriş, ödeme veya bildirim yok</span>' +
-      '<label><span class="hide-m">Rol</span> <select id="demo-role" aria-label="Demo rolü"><option value="yonetici" selected>Kulüp yöneticisi</option><option disabled>Antrenör (D2)</option><option disabled>Veli (D2)</option></select></label>' +
-      '<label><span class="hide-m">Şube</span> <select id="demo-branch" aria-label="Şube bağlamı"><option value="all"' + (S.ui.branch === "all" ? " selected" : "") + ">Tüm şubeler</option>" + S.branches.map(function (b) { return '<option value="' + b.id + '"' + (S.ui.branch === b.id ? " selected" : "") + ">" + esc(b.name) + "</option>"; }).join("") + "</select></label>" +
+      '<label><span class="hide-m">Rol</span> <select id="demo-role" aria-label="Demo rolü">' + roleOptions() + "</select></label>" +
+      (S.ui.role === "yonetici" || !S.ui.role ? '<label><span class="hide-m">Şube</span> <select id="demo-branch" aria-label="Şube bağlamı"><option value="all"' + (S.ui.branch === "all" ? " selected" : "") + ">Tüm şubeler</option>" + S.branches.map(function (b) { return '<option value="' + b.id + '"' + (S.ui.branch === b.id ? " selected" : "") + ">" + esc(b.name) + "</option>"; }).join("") + "</select></label>" : "") +
       '<span class="spacer"></span><a href="#/basvuru-formu" style="color:#fde68a;font-weight:700" class="hide-m">Veli başvuru formu (önizleme)</a><button data-act="reset">Demoyu sıfırla</button></div>';
   }
+  function roleOptions() {
+    var cur = S.ui.role === "antrenor" ? "antrenor:" + S.ui.coachId : (S.ui.role === "veli" ? "veli:" + S.ui.parent : "yonetici");
+    var opts = [["yonetici", "Kulüp yöneticisi (Gül Aksoy)"]];
+    S.coaches.forEach(function (c) { opts.push(["antrenor:" + c.id, "Antrenör: " + c.name]); });
+    demoParents().forEach(function (pn) { var n = S.athletes.filter(function (a) { return a.parent === pn; }).length; opts.push(["veli:" + pn, "Veli: " + pn + (n > 1 ? " (" + n + " çocuk)" : "")]); });
+    return options(opts, cur);
+  }
+  function demoParents() {
+    var base = (S.demoParents || []).slice();
+    S.athletes.forEach(function (a) { if (a.fromApp && base.indexOf(a.parent) < 0) base.push(a.parent); });
+    return base;
+  }
+  function setRole(v) {
+    if (v === "yonetici") { S.ui.role = "yonetici"; save(); go("#/panel"); toast("Rol: kulüp yöneticisi"); return; }
+    var k = v.split(":"), rest = k.slice(1).join(":");
+    if (k[0] === "antrenor") { S.ui.role = "antrenor"; S.ui.coachId = rest; save(); go("#/antrenor"); if (location.hash === "#/antrenor") render(); toast("Rol: antrenör " + coach(rest).name); }
+    else { S.ui.role = "veli"; S.ui.parent = rest; var kids = S.athletes.filter(function (a) { return a.parent === rest; }); S.ui.childId = kids[0] ? kids[0].id : null; save(); go("#/veli"); if (location.hash === "#/veli") render(); toast("Rol: veli " + rest); }
+  }
   function bindDemoBar() {
+    var rs = document.getElementById("demo-role");
+    if (rs) rs.addEventListener("change", function () { setRole(rs.value); });
     var b = document.getElementById("demo-branch");
     if (b) b.addEventListener("change", function () { S.ui.branch = b.value; save(); render(); toast("Şube bağlamı: " + (b.value === "all" ? "Tüm şubeler" : branchName(b.value))); });
     var s = document.getElementById("global-search");
@@ -197,8 +230,10 @@
     var lateSum = late.reduce(function (t, a) { return t + duesInfo(a.id).rest; }, 0);
     var groups = S.groups.filter(inBranch);
     var arda = S.applications.filter(function (a) { return a.id === "b2401"; })[0];
+    var unreadMsg = (S.threads || []).filter(function (t) { return t.unreadAdmin; }).length, pendLv = (S.leaves || []).filter(function (x) { return x.status === "bekliyor"; }).length;
+    var inbox = unreadMsg || pendLv ? '<div class="alert alert-info" style="margin-bottom:16px"><span class="ai">✉</span><div>' + (unreadMsg ? '<a href="#/iletisim?tab=mesaj">' + unreadMsg + " veli mesajı yanıt bekliyor</a>" : "") + (unreadMsg && pendLv ? " · " : "") + (pendLv ? '<a href="#/antrenorler?tab=izin">' + pendLv + " izin talebi onay bekliyor</a>" : "") + "</div></div>" : "";
     var guide = arda && arda.status !== "onaylandi" && arda.status !== "reddedildi" && inBranch(arda) ? '<div class="alert alert-demo" style="margin-bottom:16px"><span class="ai">★</span><div><b>Önerilen demo akışı:</b> Arda Kaplan başvurusunu aç → onayla → sporcu kartını incele → U11 Futbol grubuna ata. <a href="#/basvurular/b2401">Akışı başlat</a></div></div>' : "";
-    return '<div class="page-head"><div><h1>Günaydın, Gül</h1><p>' + dateTR(S.today, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + " · " + esc(S.ui.branch === "all" ? "Tüm şubeler" : branchName(S.ui.branch)) + '</p></div><div class="actions"><a class="btn btn-secondary" href="#/ders-programi">Ders programı</a><button class="btn btn-primary" data-act="new-athlete">+ Sporcu ekle</button></div></div>' + guide +
+    return '<div class="page-head"><div><h1>Günaydın, Gül</h1><p>' + dateTR(S.today, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + " · " + esc(S.ui.branch === "all" ? "Tüm şubeler" : branchName(S.ui.branch)) + '</p></div><div class="actions"><a class="btn btn-secondary" href="#/ders-programi">Ders programı</a><button class="btn btn-primary" data-act="new-athlete">+ Sporcu ekle</button></div></div>' + guide + inbox +
       '<div class="grid g-4" style="margin-bottom:16px">' +
       '<a class="card kpi" href="#/sporcular"><span class="label">Aktif sporcu</span><span class="value">' + act.length + '</span><span class="hint">' + S.groups.filter(inBranch).length + " grupta</span></a>" +
       '<a class="card kpi" href="#/basvurular"><span class="label">Bekleyen başvuru</span><span class="value">' + pend.length + '</span><span class="hint' + (pend.length ? " warn" : "") + '">' + (pend.length ? "Karar bekliyor" : "Bekleyen yok") + "</span></a>" +
@@ -211,12 +246,19 @@
       }).join("") + "</div>" : emptyBox("✓", "Bekleyen başvuru yok", "Yeni başvurular burada görünür.")) + "</section>" +
       '<section class="card"><div class="card-head"><h2>Bugünün dersleri</h2><span class="right small muted">' + dateTR(S.today, { day: "numeric", month: "long" }) + "</span></div>" + (todayL.length ? '<div class="list">' + todayL.map(function (l) {
         var g = group(l.group);
-        return '<div class="li"><div class="time-pill">' + l.start + '</div><div class="grow"><div class="strong">' + esc(g.name) + '</div><div class="small muted">' + esc(venue(l.venue).name) + " · " + esc(coach(l.coach).name) + " · " + members(g.id).length + ' sporcu</div></div><span class="badge b-neutral">Yoklama: antrenör (D2)</span></div>';
+        return '<div class="li"><div class="time-pill">' + l.start + '</div><div class="grow"><div class="strong">' + esc(g.name) + '</div><div class="small muted">' + esc(venue(l.venue).name) + " · " + esc(coach(l.coach).name) + " · " + members(g.id).length + ' sporcu</div></div>' + attBadge(l) + "</div>";
       }).join("") + "</div>" : emptyBox("◷", "Bugün ders yok", "Seçili şubede planlanmış ders bulunmuyor.")) + "</section></div>" +
       '<div class="stack"><section class="card"><div class="card-head"><h2>Grup doluluğu</h2><a class="right btn btn-ghost btn-sm" href="#/gruplar">Gruplar</a></div><div class="list">' + groups.map(function (g) {
         return '<a class="li" href="#/gruplar/' + g.id + '"><div class="grow"><div class="strong">' + esc(g.name) + '</div>' + capHtml(g) + "</div></a>";
       }).join("") + "</div></section>" +
       '<section class="card"><div class="card-head"><h2>Son hareketler</h2></div><div class="list">' + S.activity.slice(0, 5).map(function (x) { return '<div class="li"><div class="grow"><div>' + esc(x[1]) + '</div><div class="small muted">' + esc(x[0]) + "</div></div></div>"; }).join("") + "</div></section></div></div>";
+  }
+  function todaySession(l) { return (S.sessions || []).filter(function (x) { return x.lessonId === l.id && x.date === S.today; })[0]; }
+  function attBadge(l) {
+    if (l.state === "iptal") return '<span class="badge b-neutral">İptal</span>';
+    var ss = todaySession(l);
+    if (ss) { var k = Object.keys(ss.records).filter(function (x) { return ss.records[x] === "katildi"; }).length; return '<span class="badge b-success">Yoklama alındı · ' + k + "/" + Object.keys(ss.records).length + "</span>"; }
+    return '<span class="badge b-warning">Yoklama bekliyor</span>';
   }
   function emptyBox(icon, title, text, action) { return '<div class="empty"><div class="ei" aria-hidden="true">' + icon + "</div><h3>" + esc(title) + "</h3><p>" + esc(text) + "</p>" + (action || "") + "</div>"; }
   /* Tekrar kontrolü (CTO #10): ad + soyad Türkçe kurallarıyla küçük harfe çevrilip boşluklar sadeleştirilir.
@@ -425,10 +467,10 @@
       }).join("") + '</div><div class="card-pad small muted">Belgeler yalnız örnek meta veridir. Gerçek dosya saklama ve indirme yetkisi yazılım ekibinin kararıdır (bkz. HANDOFF).</div></section>';
     } else if (tab === "dersler") {
       var ls = g ? S.lessons.filter(function (l) { return l.group === g.id; }) : [];
-      body = '<section class="card"><div class="card-head"><h2>Bu haftanın dersleri</h2><a class="right btn btn-ghost btn-sm" href="#/ders-programi">Ders programı</a></div>' + (ls.length ? '<div class="list">' + ls.map(function (l) { return lessonRow(l); }).join("") + "</div>" : emptyBox("◷", g ? "Bu hafta ders yok" : "Grup atanmadığı için ders yok", g ? "Ders programını kontrol edin." : "Sporcuyu bir gruba atadığınızda dersleri burada görünür.", !g && a.status === "aktif" ? '<button class="btn btn-primary" data-act="assign" data-id="' + a.id + '">Gruba ata</button>' : "")) + '<div class="card-pad small muted">Yoklama geçmişi antrenör mobil ekranıyla birlikte D2\'de gelir.</div></section>';
+      body = '<section class="card"><div class="card-head"><h2>Bu haftanın dersleri</h2><a class="right btn btn-ghost btn-sm" href="#/ders-programi">Ders programı</a></div>' + (ls.length ? '<div class="list">' + ls.map(function (l) { return lessonRow(l); }).join("") + "</div>" : emptyBox("◷", g ? "Bu hafta ders yok" : "Grup atanmadığı için ders yok", g ? "Ders programını kontrol edin." : "Sporcuyu bir gruba atadığınızda dersleri burada görünür.", !g && a.status === "aktif" ? '<button class="btn btn-primary" data-act="assign" data-id="' + a.id + '">Gruba ata</button>' : "")) + '</section>' + athleteAttendance(a);
     } else if (tab === "aidat") {
       var i = duesInfo(a.id);
-      body = '<section class="card"><div class="card-head"><h2>' + esc(S.finance.period) + ' dönemi</h2><a class="right btn btn-ghost btn-sm" href="#/finans">Finans</a></div>' + (i ? '<div class="card-pad"><div class="grid g-3"><div><div class="small muted">Tahakkuk</div><div class="strong" style="font-size:20px">' + money(i.d.amount) + '</div></div><div><div class="small muted">Ödenen</div><div class="strong" style="font-size:20px">' + money(i.d.paid) + '</div></div><div><div class="small muted">Kalan</div><div class="strong" style="font-size:20px">' + money(Math.max(0, i.rest)) + "</div></div></div><div class=\"divider\"></div><div class=\"row wrap\">" + duesBadge(a.id) + (i.d.channel ? '<span class="small muted">' + esc(i.d.channel) + " · " + dateTR(i.d.date) + "</span>" : "") + '<span style="flex:1"></span>' + (i.rest > 0 ? '<button class="btn btn-secondary btn-sm" data-act="pay-record" data-id="' + a.id + '">İç ödeme kaydı ekle</button>' : '<button class="btn btn-ghost btn-sm" data-act="receipt" data-id="' + a.id + '">Bilgi fişi önizle</button>') + "</div></div>" : emptyBox("₺", "Bu dönem aidat tahakkuku yok", a.group ? "Grup ataması dönem başladıktan sonra yapıldı; ilk aidat 1 Ocak 2027'de oluşur (demo kural)." : "Aidat, sporcu bir gruba atanınca dönem başında tahakkuk eder.")) + '<div class="card-pad small muted" style="border-top:1px solid var(--line)">Veli, borcunu Olleyy üzerinden online öder (D2 veli ekranı). Müşteriye tesiste ödeme seçeneği sunulmaz; buradaki iç kayıt kulübün kendi muhasebesidir.</div></section>';
+      body = '<section class="card"><div class="card-head"><h2>' + esc(S.finance.period) + ' dönemi</h2><a class="right btn btn-ghost btn-sm" href="#/finans">Finans</a></div>' + (i ? '<div class="card-pad"><div class="grid g-3"><div><div class="small muted">Tahakkuk</div><div class="strong" style="font-size:20px">' + money(i.d.amount) + '</div></div><div><div class="small muted">Ödenen</div><div class="strong" style="font-size:20px">' + money(i.d.paid) + '</div></div><div><div class="small muted">Kalan</div><div class="strong" style="font-size:20px">' + money(Math.max(0, i.rest)) + "</div></div></div><div class=\"divider\"></div><div class=\"row wrap\">" + duesBadge(a.id) + (i.d.channel ? '<span class="small muted">' + esc(i.d.channel) + " · " + dateTR(i.d.date) + "</span>" : "") + '<span style="flex:1"></span>' + (i.rest > 0 ? '<button class="btn btn-secondary btn-sm" data-act="pay-record" data-id="' + a.id + '">İç ödeme kaydı ekle</button>' : '<button class="btn btn-ghost btn-sm" data-act="receipt" data-id="' + a.id + '">Bilgi fişi önizle</button>') + "</div></div>" : emptyBox("₺", "Bu dönem aidat tahakkuku yok", a.group ? "Grup ataması dönem başladıktan sonra yapıldı. Otomatik kural ilk aidatı 1 Ocak 2027'de oluşturur; isterseniz bu dönem için elle oluşturabilirsiniz." : "Aidat, sporcu bir gruba atanınca dönem başında tahakkuk eder.", a.group && a.status === "aktif" ? '<button class="btn btn-secondary" data-act="dues-create" data-id="' + a.id + '">' + esc(S.finance.period) + " aidatı oluştur</button>" : "")) + '<div class="card-pad small muted" style="border-top:1px solid var(--line)">Veli, borcunu Olleyy üzerinden online öder (veli ekranı). Müşteriye tesiste ödeme seçeneği sunulmaz; buradaki iç kayıt kulübün kendi muhasebesidir.</div></section>';
     } else {
       body = '<section class="card"><div class="card-head"><h2>Geçmiş</h2></div><div class="list">' + a.history.slice().reverse().map(function (h) { return '<div class="li"><div class="time-pill" style="min-width:110px">' + dateTR(h[0], { day: "numeric", month: "short", year: "numeric" }) + '</div><div class="grow">' + esc(h[1]) + "</div></div>"; }).join("") + "</div></section>";
     }
@@ -436,6 +478,12 @@
     var inner = '<section class="card" style="margin-bottom:16px"><div class="profile-head"><div class="ph-avatar"><div class="avatar lg' + avatarClass(a.id) + '">' + esc(initials(a.first, a.last)) + '</div></div><div><h1>' + esc(fullName(a)) + '</h1><div class="row wrap" style="margin-top:6px">' + statusBadge(a) + (g ? '<span class="badge b-brand">' + esc(g.name) + "</span>" : (a.status === "aktif" ? '<span class="badge b-warning">Grupsuz</span>' : "")) + '<span class="muted small">' + ageOf(a.birth) + " yaş · " + esc(a.sport) + " · " + esc(branchName(a.branch)) + '</span></div></div><div class="actions">' + actions + "</div></div></section>" + banner +
       '<div class="tabs" role="tablist" aria-label="Sporcu kartı">' + tabs + "</div>" + body;
     return shell("sporcular", crumb([["Özet", "#/panel"], ["Sporcular", "#/sporcular"], [fullName(a)]]), inner);
+  }
+  function athleteAttendance(a) {
+    var ST = { katildi: ["Katıldı", "b-success"], gelmedi: ["Gelmedi", "b-danger"], mazeretli: ["Mazeretli", "b-warning"] };
+    var ss = (S.sessions || []).filter(function (x) { return x.records[a.id]; }).sort(function (x, y) { return x.date < y.date ? 1 : -1; });
+    var c = { katildi: 0, gelmedi: 0, mazeretli: 0 }; ss.forEach(function (x) { c[x.records[a.id]]++; });
+    return '<section class="card" style="margin-top:16px"><div class="card-head"><h2>Yoklama geçmişi</h2><span class="right small muted">' + c.katildi + " katıldı · " + c.gelmedi + " gelmedi · " + c.mazeretli + ' mazeretli</span></div>' + (ss.length ? '<div class="list">' + ss.slice(0, 12).map(function (x) { var st = ST[x.records[a.id]]; var ed = x.edits.filter(function (e) { return e.athlete === a.id; })[0]; return '<div class="li"><div class="time-pill" style="min-width:90px">' + dateTR(x.date, { day: "numeric", month: "short" }) + '</div><div class="grow"><div class="strong">' + esc(group(x.group).name) + '</div><div class="small muted">' + x.start + " · " + esc(coach(x.coach).name) + (x.notes[a.id] ? " · " + esc(x.notes[a.id]) : "") + (ed ? " · düzeltildi: " + esc(ed.reason) : "") + '</div></div><span class="badge ' + st[1] + '">' + st[0] + "</span></div>"; }).join("") + "</div>" : emptyBox("✓", "Yoklama kaydı yok", "Antrenör yoklama kaydettiğinde burada görünür.")) + "</section>";
   }
   function siblings(a) {
     var sib = S.athletes.filter(function (x) { return x.parent === a.parent && x.id !== a.id; });
@@ -553,8 +601,28 @@
   /* ---------- Ders programı ---------- */
   var HSTART = 9, HEND = 21, HPX = 56;
   function toMin(t) { var p = t.split(":"); return Number(p[0]) * 60 + Number(p[1]); }
-  function viewCalendar() {
+  function viewMonth(ls) {
+    var cells = [], start = new Date("2026-11-30T12:00"); // Pazartesi
+    for (var i = 0; i < 35; i++) { var d = new Date(start); d.setDate(start.getDate() + i); cells.push(d); }
+    function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+    var weekStart = S.today, weekEnd = "2027-01-03";
+    function lessonsOn(d) {
+      var di = (d.getDay() + 6) % 7, k = iso(d);
+      if (k >= weekStart && k <= weekEnd) return ls.filter(function (l) { return l.day === di; });
+      if (k > weekEnd) return [];
+      return ls.filter(function (l) { return l.day === di && l.state !== "telafi"; }).map(function (l) { return { group: l.group, start: l.start, state: "planli", day: l.day }; });
+    }
+    var grid = '<div class="month">' + DAYS_SHORT.map(function (d) { return '<div class="mh">' + d + "</div>"; }).join("") + cells.map(function (d) {
+      var k = iso(d), out = d.getMonth() !== 11, ev = lessonsOn(d);
+      return '<div class="md' + (out ? " out" : "") + (k === S.today ? " today" : "") + '"><span class="dn">' + d.getDate() + "</span>" + ev.slice(0, 3).map(function (l) { var g = group(l.group); var cls = l.state === "iptal" ? " cancelled" : (l.state === "telafi" ? " makeup" : (g.sport === "Basketbol" ? " basket" : "")); return '<span class="ev' + cls + '">' + l.start + " " + esc(g.name) + "</span>"; }).join("") + (ev.length > 3 ? '<span class="muted">+' + (ev.length - 3) + " ders</span>" : "") + "</div>";
+    }).join("") + "</div>";
+    var agenda = '<div class="month-agenda list">' + cells.filter(function (d) { return d.getMonth() === 11 && iso(d) >= "2026-12-21"; }).map(function (d) { var ev = lessonsOn(d); return ev.length ? '<div class="li"><div class="time-pill" style="min-width:76px">' + d.toLocaleDateString("tr-TR", { day: "numeric", month: "short" }) + '</div><div class="grow small">' + ev.map(function (l) { return l.start + " " + esc(group(l.group).name) + (l.state === "iptal" ? " (iptal)" : ""); }).join(" · ") + "</div></div>" : ""; }).join("") + "</div>";
+    return grid + agenda + '<div class="card-pad small muted">Ay görünümü haftalık şablondan üretilir; iptal ve telafiler yalnız işlendikleri haftada görünür. Ocak dönemi programı henüz yayınlanmadı (demo).</div>';
+  }
+  function viewCalendar(q) {
+    q = q || {};
     var ls = S.lessons.filter(function (l) { return inBranch(group(l.group)); });
+    var month = q.gorunum === "ay";
     var head = '<div class="ch" aria-hidden="true"></div>' + DAYS.map(function (d, i) { return '<div class="ch' + (i === 0 ? " today" : "") + '"><abbr title="' + d + '" style="text-decoration:none">' + DAYS_SHORT[i] + '</abbr><span class="d">' + dayDate(i).toLocaleDateString("tr-TR", { day: "numeric", month: "short" }) + "</span></div>"; }).join("");
     var times = '<div class="times">' + Array.from({ length: HEND - HSTART }, function (_, i) { return '<div class="tl">' + String(HSTART + i).padStart(2, "0") + ":00</div>"; }).join("") + "</div>";
     var cols = DAYS.map(function (d, i) {
@@ -565,9 +633,9 @@
       }).join("") + "</div>";
     }).join("");
     var agenda = DAYS.map(function (d, i) { var dl = ls.filter(function (l) { return l.day === i; }); return dl.length ? '<div class="small strong muted" style="padding:12px 20px 4px">' + d + " · " + dayDate(i).toLocaleDateString("tr-TR", { day: "numeric", month: "long" }) + "</div>" + dl.map(function (l) { return lessonRow(l, true); }).join("") : ""; }).join("");
-    return '<div class="page-head"><div><h1>Ders Programı</h1><p>28 Aralık 2026 – 3 Ocak 2027 · haftalık görünüm</p></div><div class="actions"><button class="btn btn-secondary btn-sm" data-act="week-nav" aria-label="Önceki hafta">‹ Önceki</button><button class="btn btn-secondary btn-sm" data-act="week-nav" aria-label="Sonraki hafta">Sonraki ›</button><button class="btn btn-primary" data-act="new-lesson">+ Yeni ders</button></div></div>' +
+    return '<div class="page-head"><div><h1>Ders Programı</h1><p>' + (month ? "Aralık 2026 · aylık görünüm" : "28 Aralık 2026 – 3 Ocak 2027 · haftalık görünüm") + '</p></div><div class="actions"><span class="seg-toggle" role="group" aria-label="Görünüm"><button aria-pressed="' + !month + '" data-act="nav" data-href="#/ders-programi">Hafta</button><button aria-pressed="' + month + '" data-act="nav" data-href="#/ders-programi?gorunum=ay">Ay</button></span>' + (month ? "" : '<button class="btn btn-secondary btn-sm" data-act="week-nav" aria-label="Önceki hafta">‹ Önceki</button><button class="btn btn-secondary btn-sm" data-act="week-nav" aria-label="Sonraki hafta">Sonraki ›</button>') + '<button class="btn btn-primary" data-act="new-lesson">+ Yeni ders</button></div></div>' + (month ? '<section class="card">' + viewMonth(ls) + "</section>" :
       '<section class="card"><div class="toolbar"><div class="cal-legend"><span style="--c:var(--brand-500)">Futbol</span><span style="--c:#c96a26">Basketbol</span><span style="--c:var(--info-600)">Telafi</span><span style="--c:var(--ink-400)">İptal</span></div><span style="flex:1"></span><span class="small muted">Derse tıklayarak saat değiştirebilir, iptal edebilir veya telafi planlayabilirsiniz</span></div>' +
-      '<div class="cal">' + head + times + cols + '</div><div class="agenda list">' + (agenda || emptyBox("◷", "Bu hafta ders yok", "")) + "</div></section>";
+      '<div class="cal">' + head + times + cols + '</div><div class="agenda list">' + (agenda || emptyBox("◷", "Bu hafta ders yok", "")) + "</div></section>");
   }
   function lessonModal(l) {
     var g = group(l.group);
@@ -578,12 +646,12 @@
       (l.state === "iptal" ? '<div class="alert alert-info"><span class="ai">i</span><div>İptal bildirimi velilere iletildi olarak işaretlendi (demo). Telafi planlamak hakkı koruyan önerilen adımdır.</div></div>' : ""),
       (l.state === "iptal" ? '<button class="btn btn-secondary" data-act="close-modal">Kapat</button><button class="btn btn-primary" data-act="lesson-makeup" data-id="' + l.id + '">Telafi planla</button>' : '<button class="btn btn-danger" data-act="lesson-cancel" data-id="' + l.id + '">Dersi iptal et</button><button class="btn btn-secondary" data-act="lesson-edit" data-id="' + l.id + '">Saati değiştir</button><button class="btn btn-secondary" data-act="close-modal">Kapat</button>'));
   }
-  function lessonForm(l, mode) {
+  function lessonForm(l, mode, groupList, venueList) {
     l = l || { group: "", day: 0, start: "17:00", end: "18:15", venue: "", coach: "" };
-    var gs = S.groups.filter(inBranch);
+    var gs = groupList || S.groups.filter(inBranch);
     return '<div class="form-grid">' + field("l-group", "Grup", '<select class="input" id="l-group"' + (mode === "edit" || mode === "makeup" ? " disabled" : "") + ">" + options([["", "Grup seçin"]].concat(gs.map(function (g) { return [g.id, g.name]; })), l.group) + "</select>", { req: true, full: true, err: "Grup seçin" }) +
       field("l-day", "Gün", '<select class="input" id="l-day">' + options(DAYS.map(function (d, i) { return [String(i), d + " · " + dayDate(i).toLocaleDateString("tr-TR", { day: "numeric", month: "short" })]; }), String(l.day)) + "</select>") +
-      field("l-venue", "Mekân", '<select class="input" id="l-venue">' + options([["", "Grubun varsayılanı"]].concat(S.venues.map(function (v) { return [v.id, v.name]; })), l.venue) + "</select>") +
+      field("l-venue", "Mekân", '<select class="input" id="l-venue">' + options([["", "Grubun varsayılanı"]].concat((venueList || S.venues).map(function (v) { return [v.id, v.name]; })), l.venue) + "</select>") +
       field("l-start", "Başlangıç", '<input class="input" type="time" id="l-start" value="' + l.start + '" step="900">', { req: true }) +
       field("l-end", "Bitiş", '<input class="input" type="time" id="l-end" value="' + l.end + '" step="900">', { req: true, err: "Bitiş başlangıçtan sonra olmalı" }) +
       (mode === "new" ? field("l-repeat", "Tekrar", '<select class="input" id="l-repeat">' + options([["tek", "Tek seferlik"], ["haftalik", "Her hafta (dönem sonuna kadar)"]], "tek") + "</select>", { full: true, help: "Tekrarlayan derslerde tatil günleri otomatik atlanır (demo kural)." }) : "") +
@@ -614,14 +682,19 @@
     var exp = S.finance.expenses.reduce(function (t, e) { return t + e.amount; }, 0);
     var shown = rows.filter(function (r) { return f === "tumu" || (f === "acik" && r.i.state !== "odendi") || (f === "kismi" && r.i.state === "kismi") || (f === "odendi" && r.i.state === "odendi"); }).sort(function (x, y) { return y.i.rest - x.i.rest; });
     var chips = [["tumu", "Tümü"], ["acik", "Açık borç"], ["kismi", "Kısmi"], ["odendi", "Ödendi"]].map(function (c) { return '<button class="chip" aria-pressed="' + (f === c[0]) + '" data-act="nav" data-href="#/finans?f=' + c[0] + '">' + c[1] + "</button>"; }).join("");
-    return '<div class="page-head"><div><h1>Finans</h1><p>' + esc(S.finance.period) + ' dönemi · aidat ve iç muhasebe özeti</p></div><div class="actions"><button class="btn btn-secondary" data-act="dues-rule">Otomatik aidat kuralı</button><button class="btn btn-secondary" data-act="export">Rapor önizle</button></div></div>' +
-      '<div class="alert alert-demo" style="margin-bottom:16px"><span class="ai">₺</span><div>Tutarlar kurgusaldır. Veli ödemeleri yalnız <b>Olleyy üzerinden online</b> yapılır (D2 veli ekranında maket). Buradaki “iç kayıt” kulübün kendi muhasebesidir, Olleyy tahsilatı değildir.</div></div>' +
+    return '<div class="page-head"><div><h1>Finans</h1><p>' + esc(S.finance.period) + ' dönemi · aidat ve iç muhasebe özeti</p></div><div class="actions"><button class="btn btn-secondary" data-act="fn-extra">Ek ücret</button><button class="btn btn-secondary" data-act="fn-bulk">Toplu iç kayıt</button><button class="btn btn-secondary" data-act="fn-remind">Gecikme hatırlatması</button><button class="btn btn-secondary" data-act="dues-rule">Otomatik aidat kuralı</button></div></div>' +
+      '<div class="alert alert-demo" style="margin-bottom:16px"><span class="ai">₺</span><div>Tutarlar kurgusaldır. Veli ödemeleri yalnız <b>Olleyy üzerinden online</b> yapılır (veli ekranında maket). Buradaki “iç kayıt” kulübün kendi muhasebesidir, Olleyy tahsilatı değildir.</div></div>' +
       '<div class="grid g-4" style="margin-bottom:16px"><div class="card kpi"><span class="label">Tahakkuk</span><span class="value">' + money(tot) + '</span><span class="hint">' + rows.length + ' sporcu</span></div><div class="card kpi"><span class="label">Tahsil edilen</span><span class="value">' + money(paid) + '</span><span class="hint">Olleyy online: ' + money(online) + '</span></div><div class="card kpi"><span class="label">Açık bakiye</span><span class="value">' + money(tot - paid) + '</span><span class="hint' + (open.length ? " bad" : "") + '">' + open.length + ' sporcu</span></div><div class="card kpi"><span class="label">Dönem gideri</span><span class="value">' + money(exp) + '</span><span class="hint">Net: ' + money(paid - exp) + "</span></div></div>" +
       '<div class="grid g-main"><section class="card"><div class="toolbar"><div class="chips" role="group" aria-label="Aidat durumu">' + chips + "</div></div>" + (shown.length ? '<div class="table-wrap"><table class="t t-responsive"><thead><tr><th>Sporcu</th><th class="num">Tahakkuk</th><th class="num">Ödenen</th><th>Durum</th><th>Kanal</th><th><span class="sr-only">İşlem</span></th></tr></thead><tbody>' + shown.map(function (r) {
         return '<tr><td><a href="#/sporcular/' + r.a.id + '?tab=aidat" class="person" style="text-decoration:none;color:inherit"><div class="avatar sm' + avatarClass(r.a.id) + '">' + esc(initials(r.a.first, r.a.last)) + '</div><div><div class="nm">' + esc(fullName(r.a)) + '</div><div class="sub">' + esc(r.a.group ? group(r.a.group).name : "—") + '</div></div></a></td><td class="num" data-label="Tahakkuk">' + money(r.i.d.amount) + '</td><td class="num" data-label="Ödenen">' + money(r.i.d.paid) + "</td><td>" + duesBadge(r.a.id) + '</td><td data-label="Kanal" class="small">' + esc(r.i.d.channel || "—") + '</td><td class="num">' + (r.i.rest > 0 ? '<button class="btn btn-ghost btn-sm" data-act="pay-record" data-id="' + r.a.id + '">İç kayıt</button>' : '<button class="btn btn-ghost btn-sm" data-act="receipt" data-id="' + r.a.id + '">Fiş</button>') + "</td></tr>";
       }).join("") + "</tbody></table></div>" : emptyBox("₺", "Bu filtrede kayıt yok", "Başka bir filtre seçin.")) + "</section>" +
       '<div class="stack"><section class="card"><div class="card-head"><h2>Otomatik aidat</h2></div><div class="card-pad stack" style="gap:8px"><div class="small">' + esc(S.finance.rule.label) + '</div><div class="small muted">Sonraki tahakkuk: <b>1 Ocak 2027</b> · ' + S.athletes.filter(function (a) { return a.status === "aktif" && a.group && inBranch(a); }).length + ' gruplu aktif sporcu</div><button class="btn btn-secondary btn-sm" data-act="dues-rule">Önizle ve düzenle</button></div></section>' +
-      '<section class="card"><div class="card-head"><h2>Dönem giderleri</h2></div><div class="list">' + S.finance.expenses.map(function (e) { return '<div class="li"><div class="grow">' + esc(e.label) + '</div><span class="strong">' + money(e.amount) + "</span></div>"; }).join("") + '</div><div class="card-pad small muted">Personel maaş/avans/prim, düzenli gider şablonu ve gelir–gider raporu D2 kapsamında genişletilecek.</div></section></div></div>';
+      '<section class="card"><div class="card-head"><h2>Dönem giderleri</h2></div><div class="list">' + S.finance.expenses.map(function (e) { return '<div class="li"><div class="grow">' + esc(e.label) + '</div><span class="strong">' + money(e.amount) + "</span></div>"; }).join("") + '</div><div class="card-pad row wrap" style="gap:8px"><button class="btn btn-secondary btn-sm" data-act="fn-recurring">Düzenli gider şablonları</button><a class="btn btn-ghost btn-sm" href="#/raporlar?tab=gelir">Gelir–gider raporu</a><a class="btn btn-ghost btn-sm" href="#/antrenorler?tab=odeme">Personel ödemeleri</a></div></section>' + onlineCard() + "</div></div>";
+  }
+  function onlineCard() {
+    var PS = { basarili: ["Başarılı", "b-success"], basarisiz: ["Başarısız", "b-danger"], iptal: ["Vazgeçildi", "b-neutral"] };
+    var ps = (S.payments || []).slice().sort(function (x, y) { return x.at < y.at ? 1 : -1; }).slice(0, 6);
+    return '<section class="card"><div class="card-head"><h2>Olleyy online ödemeleri</h2></div>' + (ps.length ? '<div class="list">' + ps.map(function (x) { var a = athlete(x.athlete); return '<div class="li"><div class="grow"><div class="strong">' + esc(a ? fullName(a) : "—") + " · " + money(x.amount) + '</div><div class="small muted">' + esc(x.at) + (x.reason ? " · " + esc(x.reason) : "") + '</div></div><span class="badge ' + PS[x.status][1] + '">' + PS[x.status][0] + "</span></div>"; }).join("") + "</div>" : emptyBox("₺", "Online ödeme yok", "")) + '<div class="card-pad small muted">Ödeme sonucu üretimde ödeme sağlayıcısından doğrulanır; burada maket.</div></section>';
   }
   function payModal(a) {
     var i = duesInfo(a.id);
@@ -810,7 +883,19 @@
   });
   window.addEventListener("hashchange", render);
 
-  load();
-  if (!location.hash) history.replaceState(null, "", "#/panel");
-  render();
+  /* ---------- D2 modülleri için ortak arayüz ---------- */
+  var api = {
+    save: save, render: render, go: go, esc: esc, money: money, dateTR: dateTR, dateTimeTR: dateTimeTR, ageOf: ageOf, initials: initials, avatarClass: avatarClass, byId: byId,
+    group: group, athlete: athlete, app: app, coach: coach, venue: venue, branchName: branchName, fullName: fullName, members: members, inBranch: inBranch, birthYear: birthYear,
+    log: log, capHtml: capHtml, duesInfo: duesInfo, duesBadge: duesBadge, statusBadge: statusBadge, toast: toast, openModal: openModal, closeModal: closeModal, fieldVal: fieldVal, invalid: invalid,
+    field: field, options: options, parseHash: parseHash, shell: shell, crumb: crumb, emptyBox: emptyBox, lessonRow: lessonRow, lessonForm: lessonForm, readLessonForm: readLessonForm, toMin: toMin,
+    DAYS: DAYS, DAYS_SHORT: DAYS_SHORT, dayDate: dayDate, nowStamp: nowStamp, actions: ACT, demoParents: demoParents, setRole: setRole
+  };
+  Object.keys(api).forEach(function (k) { OP[k] = api[k]; });
+  Object.defineProperty(OP, "S", { get: function () { return S; }, configurable: true });
+  OP.boot = function () {
+    load();
+    if (!location.hash) history.replaceState(null, "", "#/panel");
+    render();
+  };
 })();
