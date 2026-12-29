@@ -27,10 +27,14 @@ td.ok{color:#16834a;font-weight:800}td.bad{color:#c62f3a;font-weight:800}tr.grp 
   var txt = function () { return D().getElementById("app").textContent.replace(/\s+/g, " "); };
   function size(w, h) { F.style.width = w + "px"; F.style.height = h + "px"; }
   function boot(w, h) { size(w, h); return new Promise(function (res) { Object.keys(localStorage).filter(function (k) { return k.indexOf("olleyy-proto") === 0; }).forEach(function (k) { localStorage.removeItem(k); }); F.onload = function () { setTimeout(res, 150); }; F.src = "../prototype/index.html?qa=" + Date.now() + "#/panel"; }); }
-  async function nav(h) { W().location.hash = h; await sleep(80); }
-  async function click(sel) { var el = typeof sel === "string" ? D().querySelector(sel) : sel; if (!el) throw new Error("bulunamadı: " + sel + " @ " + W().location.hash); el.click(); await sleep(80); }
+  // Deterministik bekleme: sabit süre yerine koşul gerçekleşene kadar (en çok 3 sn) yoklanır.
+  function frames() { return new Promise(function (r) { W().requestAnimationFrame(function () { W().requestAnimationFrame(function () { r(); }); }); }); }
+  async function until(fn, ms) { var t0 = Date.now(); while (Date.now() - t0 < (ms || 3000)) { try { if (fn()) return true; } catch (e) { } await sleep(25); } return false; }
+  async function settle() { var last = null, same = 0; await until(function () { var h = W().location.hash + "|" + (D().getElementById("app") || {}).innerHTML.length; same = h === last ? same + 1 : 0; last = h; return same >= 3; }, 3000); await frames(); }
+  async function nav(h) { if (W().location.hash === h) { W().OP.render(); } else { W().location.hash = h; await until(function () { return W().location.hash === h; }); } await settle(); }
+  async function click(sel) { var el = null; await until(function () { el = typeof sel === "string" ? D().querySelector(sel) : sel; return !!el; }); if (!el) throw new Error("bulunamadı: " + sel + " @ " + W().location.hash); el.click(); await settle(); }
   function set(id, v) { var el = D().getElementById(id); if (el.type === "checkbox") el.checked = v; else el.value = v; }
-  async function role(v) { var s = D().getElementById("demo-role"); s.value = v; s.dispatchEvent(new Event("change", { bubbles: true })); await sleep(120); }
+  async function role(v) { var before = W().location.hash, s = D().getElementById("demo-role"); s.value = v; s.dispatchEvent(new Event("change", { bubbles: true })); await until(function () { return W().location.hash !== before; }, 600); await settle(); var r = D().getElementById("demo-role"); if (!r || r.value !== v) throw new Error("rol değişmedi: " + v); }
   function culprit(w) { var c = []; D().querySelectorAll("#app *").forEach(function (el) { var r = el.getBoundingClientRect(); if (r.right > w + 1 && r.width > 0 && !Array.prototype.some.call(el.children, function (k) { return k.getBoundingClientRect().right > w + 1; })) c.push(el.tagName.toLowerCase() + (el.className && typeof el.className === "string" ? "." + el.className.trim().split(/\s+/).join(".") : "") + "→" + Math.round(r.right)); }); return c.slice(0, 4).join(" ; "); }
   function overflowX() { var de = D().documentElement; return de.scrollWidth - de.clientWidth; }
   async function run() {
@@ -176,6 +180,21 @@ td.ok{color:#16834a;font-weight:800}td.bad{color:#c62f3a;font-weight:800}tr.grp 
       check(!D().querySelector('[data-act="s-rsvp"][data-id="ev2"]') && ct().indexOf("Maç saati başladı") >= 0 && overflowX() <= 1, "20:00 maçında tam saatte yanıt kapalı, durum başladı");
       S().loy.bookings.filter(function (b) { return b.id === So2().events.filter(function (e) { return e.id === "ev2"; })[0].booking; })[0].status = "gelmedi"; await rr();
       check(ct().indexOf("Oynandı") < 0 && ct().indexOf("Gelmedi") >= 0, "Gelmedi işaretli rezervasyon Oynandı görünmez");
+      /* ---------- CTO R5: son onay, eski seçim, davet düğmesi ---------- */
+      group("CTO D4 R5 · son onay, eski grup seçimi, davet düğmesi (390×844)");
+      await boot(390, 844); await role("musteri:m1"); var SO = function () { return S().soc; };
+      var Lb = S().loy.bookings, mk = function (o) { var b = Object.assign({ id: "qa" + Lb.length, facility: "f1", field: "h1", customer: "m1", date: "2026-12-31", start: "19:00", end: "20:00", price: 2400, discount: 0, coupon: null, pay: "odendi", status: "onaylandi" }, o); Lb.push(b); return b; };
+      var ob = mk({ customer: "m2", start: "20:00" }), mb = mk({}), n0 = SO().events.length;
+      W().OP.actions["s-ev-new"]((function () { var b = document.createElement("button"); b.dataset.id = mb.id; b.dataset.group = "g2"; return b; })()); await settle();
+      W().OP.actions["s-ev-create"]((function () { var b = document.createElement("button"); b.dataset.id = ob.id; return b; })()); await settle();
+      check(SO().events.length === n0, "Başka müşterinin rezervasyonuna son onayla etkinlik açılmaz");
+      W().OP.actions["s-ev-new"]((function () { var b = document.createElement("button"); b.dataset.id = mb.id; b.dataset.group = "g2"; return b; })()); await settle();
+      SO().groups.filter(function (g) { return g.id === "g2"; })[0].members.filter(function (m) { return m.id === "m1"; })[0].status = "cikarildi";
+      await click('[data-act="s-ev-create"]');
+      check(SO().events.length === n0 && D().body.textContent.indexOf("artık güncel değil") >= 0, "Pencere açıkken gruptan çıkarılan eski grup seçimiyle davet gönderemez");
+      W().OP.closeModal(true);
+      var sb = mk({ date: "2026-12-28", start: "18:00" }); SO().demoNow = "2026-12-28 18:00"; await nav("#/m/rezervasyon/" + sb.id);
+      check(!D().querySelector('[data-act="s-ev-new"]') && txt().indexOf("davet kapandı") >= 0 && overflowX() <= 1, "Maç saati gelince Davet oluştur gizli, nedeni yazıyor");
     } catch (e) { check(false, "Betik hatası", String(e && e.message || e)); }
     document.getElementById("sum").textContent = "SONUÇ: " + pass + "/" + n + " geçti" + (fail ? " · " + fail + " kaldı" : "");
     document.title = "QA " + pass + "/" + n;
