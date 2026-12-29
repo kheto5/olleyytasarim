@@ -169,3 +169,27 @@ Kural: `docs/HANDOFF.md` §18. DOM betiği `tests/flowR4.js` (18 kontrol); gerç
 | İ9 | Kaan 4/5 → tamamla (sürüm 2 kuponu) → programı sürüm 3, eşik 10 yap → kuponu kazandıran rezervasyonu iade et | **4/10** (9/10 değil), hareket sürüm 2, tesis rezervasyon detayında iade nedeni görünür |
 
 Önceki senaryolar (normal iade, başka program, bütçe ve aylık hakkın geri verilmesi) `flow3.js` ve `flowR3.js` ile yeniden çalıştırıldı ve geçti.
+
+## 12. D4 sosyal bağlılık (kapsam onayı bekliyor)
+
+DOM betiği `tests/flow4.js`: 51/51. Gerçek tarayıcıda `tests/browser-qa.html` iki "D4" grubu (1440 ve 390 px, 8'er kontrol) ve 33 ekranda taşma kontrolü (D4 ekranları dahil): **55/55** (Chromium 159, iframe genişliği; fiziksel telefon değil).
+
+| # | Adım | Beklenen |
+|---|---|---|
+| S1 | Kaan → Gruplar | 2 grup, düzenlediği ve davet edildiği etkinlikler |
+| S2 | "Bu akşam 20:00 maç" | 2 katılıyor · 1 katılmıyor · 2 yanıt bekleniyor; görünürlük "Yalnız davet edilenler" |
+| S3 | Yanıt vermeyenlere hatırlat, sonra tekrar | İlki kaydedilir, ikincisi aynı gün engellenir |
+| S4 | Yeni rezervasyon → sonuç → Arkadaşlarını davet et → adı boş bırak | Kayıt yok, alan hatası |
+| S5 | Grubu seç → Davetleri gönder | Yalnız aktif üyeler (3), daveti bekleyen grup üyesi yok; link açık |
+| S6 | Kişi davet et | Zaten davetli olanlar seçilemez; yeni kişi eklenir; biri çıkarılır |
+| S7 | Can → Gruplar | Alt menüde rozet; bekleyen davet; Katılıyorum → Katılamıyorum değişir; düzenleyen araçları yok |
+| S8 | Ece → etkinliği aç | Davetli değil, görüntüleyemez; davet linkiyle katılır |
+| S9 | Kaan linki kapatır → Ece eski linki açar | "Artık geçerli değil" |
+| S10 | Demo: tesis saati değiştirdi → Can etkinliği açar | "Rezervasyon değişti: saat 20:00 → …" |
+| S11 | Kaan rezervasyonu iptal eder → Ece etkinliği açar | "Rezervasyon iptal edildi", yanıt düğmesi yok |
+| S12 | Kaan → Can'ın profili / Ece'nin profili / tanımadığı kişi | Can (grup görünürlüğü) özet görünür; Ece gizli; tanımadığı kişi açılmaz |
+| S13 | Profil → görünürlük ve hatırlatma değiştir | Kaydedilir, önizleme güncellenir; çocuk/veli verisi yok |
+| S14 | Yeni grup: "ab", mevcut adın büyük harflisi, geçerli ad | Kısa ad hatası, tekrar ad hatası, eklenen kişi "davetli" |
+| S15 | Grup → Bu grupla tekrar rezervasyon → öde | Aynı saha/saat önerilir; sonuçta "grubunu davet et"; davet otomatik gitmez |
+| S16 | Sahipliği devret → gruptan ayrıl | Yeni sahip Can; Kaan üye olur, ayrılır, gruba erişemez |
+| S17 | Kaynak tarama | `social.js` içinde kapsam dışı özellik metni yok |

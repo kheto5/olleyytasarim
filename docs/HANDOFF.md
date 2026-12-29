@@ -277,3 +277,70 @@ Bu, prototip simülasyonudur. Üründe ledger, olay kaydı ve iade mantığını
 27. Önceki döngüye ait (kuponu zaten verilmiş) bir damganın iadesi: sonraki ilerlemeden mi düşülür, yok mu sayılır? (Prototip: varsa ilerlemeden 1 düşer, 0'sa değişmez.)
 28. Kupon kazandıran rezervasyonun iadesinden sonra eşik yine doluyorsa: kupon hemen yeniden mi verilir, bir sonraki tamamlanan rezervasyona mı bırakılır? Yeniden verilen kuponun süresi baştan mı başlar? (Prototip: hemen, son geçerli rezervasyona, güncel sürüm şartlarıyla ve yeni süreyle.)
 29. Program aktif değilken iade sonrası eşik doluyorsa ödülün ne zaman verileceği. (Prototip: program aktif olunca sonraki tamamlanan rezervasyonda.)
+
+# D4 · Normal rezervasyon çevresinde sosyal bağlılık (LOY-09…12)
+
+> **Kapsam onayı bekliyor.** Master plan D4'ü CTO/CEO kapsam onayına bağlıyor. Bu taslak ürün sahibinin isteğiyle onaydan önce hazırlandı; onayla birlikte değişebilir. LOY-13 (ilan/moderasyon), LOY-15 (görev/seviye) ve LOY-16 (referral teşviki) eklenmedi.
+
+Kod: `prototype/social.js` (veri, ekranlar, eylemler). Müşteri ekranlarına `loyalty-customer.js` içindeki kancalarla bağlanır (`OP.mHooks`, `OP.mRoutes`). Örnek değerler tek yerde: `OP.SOC_EXAMPLE` (grup üye sınırı 30, hatırlatma sıklığı 12 saat, ad uzunlukları).
+
+## 23. Temel ilke
+
+- Etkinlik **her zaman kullanıcının kendi, ödenmiş Olleyy rezervasyonuna** bağlıdır. Rezervasyonsuz etkinlik yoktur.
+- Rezervasyon ve ödeme rezervasyonu yapan kişiye aittir. Davetlilerden Olleyy üzerinden ücret alınmaz; kişi başı bedel, ödeme bölüşme yok.
+- Olleyy oyuncu toplamaz, katılım sayısına göre hiçbir şeyi onaylamaz veya iptal etmez. Davet yalnız haber verme ve yanıt toplama aracıdır.
+- Etkinliğin durumu rezervasyondan türetilir: rezervasyon iptal/iade → etkinlik kapanır; tamamlandı veya tarihi geçti → "Oynandı"; tarih/saat/saha değişti → davetlilere değişiklik bilgisi.
+- Çocuk hesabı, spor okulu sporcusu veya veli bilgisi bu alana hiçbir zaman girmez. Tesis davetli listesini görmez (yalnız rezervasyon sahibini görür).
+
+## 24. Davet ve etkinlik (LOY-09)
+
+| Ekran | Yol | Kim görür |
+|---|---|---|
+| Rezervasyon detayı → "Arkadaşlarını davet et" | `#/m/rezervasyon/:id` | Rezervasyon sahibi, yalnız yaklaşan ve onaylı rezervasyonda |
+| Ödeme sonucu → "Arkadaşlarını davet et" / "X grubunu davet et" | `#/m/sonuc` | Rezervasyon sahibi |
+| Etkinlik | `#/m/etkinlik/:id` | Düzenleyen ve davetliler (çıkarılanlar hariç) |
+| Davet linki açılışı | `#/m/davet/:token` | Linki açan Olleyy kullanıcısı |
+
+- **Oluşturma:** ad zorunlu (1–60), not isteğe bağlı (140). Davet edilecekler: grup(lar) (yalnız **aktif** üyeler; daveti bekleyen grup üyeleri dahil edilmez) ve/veya tanıdık kişiler. Davet linki isteğe bağlı. Hiç kimse seçilmez ve link kapalıysa kaydedilmez.
+- **Tanıdık kişi:** ortak aktif grup üyesi veya daha önce aynı etkinlikte bulunduğu kişi. Rehber, telefon numarası veya arama yok.
+- **Durumlar:** Yanıt bekleniyor / Katılıyor / Katılmıyor / Çıkarıldı. Davetli yanıtını maç başlayana kadar değiştirir. Düzenleyen her zaman "Katılıyor" sayılır.
+- **Düzenleyen araçları:** kişi/grup ekle (zaten davetli olanlar seçilemez), davetten çıkar, yanıt vermeyenlere hatırlat (en sık 12 saatte bir, örnek), davet linkini kopyala/kapat/yenile. Linki kapatmak eski linki geçersiz yapar.
+- **Görünürlük:** etkinlik yalnız davet edilenlere görünür; yanıtlar düzenleyene ve davetlilere görünür. Herkese açık etkinlik yok.
+- **Hata/kenar durumları:** geçmiş veya iptal rezervasyona davet oluşturulamaz; aynı rezervasyona ikinci etkinlik açılmaz (mevcut olana gider); bulunamayan link, kapatılmış link, iptal edilmiş veya geçmiş etkinlik, kendi etkinliği, zaten davetli, çıkarılmış kişi için ayrı ekranlar.
+- **Değişiklik:** tesis rezervasyonun saatini/sahasını değiştirirse etkinlik ilk anlık görüntüyle karşılaştırılır ve uyarı gösterilir. Prototipte bunu tetiklemek için düzenleyen ekranında "Demo: tesis rezervasyon saatini değiştirdi" düğmesi var; üründe bu olay tesis tarafından gelir.
+
+## 25. Kalıcı gruplar (LOY-10)
+
+- **Yollar:** `#/m/gruplar` (bekleyen davetler, gruplarım, düzenlediğim ve davet edildiğim etkinlikler), `#/m/grup/:id`.
+- **Oluşturma:** ad 3–40 karakter, aynı sahibin gruplarında büyük/küçük harf (Türkçe) farkı gözetmeden tekil; spor: Halı saha / Padel / Karışık. Eklenen kişiler **davet alır ve kabul edene kadar üye sayılmaz**.
+- **Roller:** sahip (bir tane) ve üye. Sahip üye davet eder, çıkarır, daveti geri alır, sahipliği devreder, grup linkini kapatır/yeniler, grubu siler. Sahip gruptan ayrılamaz; önce devretmeli veya silmeli. Üye gruptan ayrılır.
+- **Grup linki:** linki açan kişi onay vererek katılır; sınır (30, örnek) doluysa katılamaz.
+- **Silme:** üyeler gruptan çıkar; rezervasyonlar ve mevcut etkinlik davetleri etkilenmez.
+- **Erişim:** grup yalnız aktif üyelerine görünür; davetli kişi yalnız katıl/reddet ekranını görür.
+
+## 26. Grupla tekrar rezervasyon (LOY-10, LOY-08 ile bağlantılı)
+
+- Grup sayfasında "Bu grupla tekrar rezervasyon": grubun son **tamamlanmış** etkinliğinin sahası ve saati, haftanın aynı gününe önerilir (dolu ise kullanıcı başka saat seçer). Normal rezervasyon akışı ve "Olleyy ile online öde" aynen kullanılır.
+- Ödeme başarılı olunca sonuç ekranında "X grubunu davet et" çıkar. **Davet otomatik gönderilmez**; kullanıcı onaylayınca gider.
+
+## 27. Hatırlatma ve bildirim tercihleri (LOY-11)
+
+Profil (`#/m/profil`) → Bildirim tercihleri: davet geldiğinde; rezervasyon değişince/iptal olunca; düzenlediğim etkinlikte yanıt vermeyenler için bana hatırlat; maç hatırlatması (1 gün önce / 2 saat önce / kapalı); kanal (uygulama bildirimi / e-posta / SMS). Örnek metin önizlemesi gösterilir. Gerçek bildirim gönderilmez.
+
+## 28. Aktivite geçmişi ve görünürlük (LOY-12)
+
+- **Doğrulanmış aktivite:** kullanıcının kendi, Olleyy ile ödenmiş ve tesisin tamamladığı rezervasyonları ("Doğrulandı · kendi rezervasyonu").
+- **Davetli katılım:** başkasının rezervasyonunda "Katılıyorum" demiş ve oynanmış etkinlikler; kendi beyanıdır ("Davetli · kendi yanıtı"), doğrulanmış sayılmaz.
+- **Görünürlük:** "Yalnız ben" (varsayılan) veya "Ortak gruplarımdaki kişiler". İkincisinde ortak gruptakiler yalnız özet görür (tamamlanan rezervasyon sayısı, sporlar, davetli katılım sayısı); tesis adı, saat ve ödeme bilgisi görünmez. Herkese açık profil ve kişi arama yok.
+- Başka kişinin profili (`#/m/kisi/:id`) yalnız tanıdık kişiler için açılır; ad her zaman görünür, aktivite o kişinin tercihine göre.
+
+## 29. D4 açık kararları
+
+30. D4 kapsamının kendisi: CTO/CEO onayı (bu taslak onaydan önce hazırlandı).
+31. Olleyy hesabı olmayan kişiye davet linki gönderilebilir mi? (Prototip: linki açan Olleyy kullanıcısı varsayıldı; kayıt/giriş akışı tasarlanmadı.)
+32. Grup üye sınırı ve hatırlatma sıklığı (örnek: 30 üye, 12 saat).
+33. Davetli yanıtının son değiştirme zamanı (prototip: maç başlayana kadar).
+34. Tesis rezervasyonu değiştirdiğinde davetli yanıtları sıfırlansın mı? (Prototip: korunur, uyarı gösterilir.)
+35. Aktivite görünürlüğünde "herkese açık" seçeneği olacak mı (ve LOY-13 ile ilişkisi).
+36. Davet bildirimi kanalı: davetlinin tercihi mi, düzenleyenin seçimi mi? (Prototip: davetlinin tercihi.)
+37. Grup silindiğinde geçmiş etkinliklerde grup adı gösterilsin mi? (Prototip: "Silinmiş grup".)
