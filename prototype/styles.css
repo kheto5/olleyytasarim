@@ -549,3 +549,7 @@ code.small { background: var(--surface-2, #f4f2f7); border-radius: 6px; padding:
   .cprof { padding: 2px; flex: none; }
   .mnav a { font-size: 10px; }
 }
+@media (max-width: 860px) {
+  .list .li.wrap-m .grow { flex: 1 1 calc(100% - 50px); }
+  .list .li.wrap-m > .row, .list .li.wrap-m > .btn { margin-left: auto; }
+}
