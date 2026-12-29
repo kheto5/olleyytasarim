@@ -133,3 +133,21 @@ DOM simülasyonu (jsdom) ile 32 kontrolün tamamı geçti; D3 akış betiği (`f
 | N1 | Program adı | "5 tamamlanan rezervasyonda sonraki rezervasyona %20 indirim" | Geçti |
 
 Tekrarlamak için: `node tests/flowR3.js prototype`.
+
+## 10. Gerçek tarayıcı testi (CTO #10)
+
+Bu bölüm DOM betiklerinden (bölüm 8–9, `tests/flow*.js`, jsdom) ayrıdır. Önceki ekran görüntüleri (`screenshots/d*`, `m*` vb.) WeasyPrint ile statik çizimdir ve tarayıcı kanıtı sayılmaz.
+
+- **Tarayıcı:** Chromium 159 (masaüstü), dosyalar commit SHA'sı ile raw.githack.com üzerinden açıldı.
+- **Çalıştırma:** `tests/browser-qa.html` prototipi iframe içinde açar, akışları tıklayarak yürütür ve her görünüm alanında yatay taşmayı ölçer; taşma varsa taşan öğeyi raporlar. Tek ekranı belirli bir genişlikte görmek için `tests/viewport.html?w=390&h=844&setup=b` (parametreler: `w`, `h`, `hash`, `role`, `setup=d1|b|padel|att`, `reset`).
+- **Görünüm alanları:** 1440, 1280, 390, 360 px. Pencere en az 500 px'e küçülebildiği için 390 ve 360 px, aynı Chromium içinde o genişlikte iframe ile test edildi (CSS medya sorguları iframe genişliğine göre çalışır). Gerçek telefon cihazında test yapılmadı.
+- **Kapsam:** taşma kontrolü (tüm roller), veli çocuk seçici, antrenör yoklama, sabit alt menü, kritik akış A (başvuru → kart → grup), D1 revizyonu (tekrar başvuru engeli, bağlama, paket sınırı), kritik akış B (5/5 damga → kupon → kullanım), D3 kuralları (saat koşulu, aylık sınır).
+
+| Tur | Sonuç | Bulunan | Düzeltme |
+|---|---|---|---|
+| 1 | 33/37 | 390/360 px'te `#/panel`, `#/tesis/rapor`, `#/m` yatay taşma; müşteri alt menü kontrolü | `.grid > * { min-width: 0 }`, dar ekranda liste satırı kaydırma, keşfet rozetinin kısaltılması |
+| 2 | **37/37** | — | — |
+
+Gerçek tarayıcı ekran görüntüleri: `screenshots/browser/` (r01 sonuç ekranı, r02–r06 ekranlar).
+
+**Marka notu:** Renk, yazı tipi ve logo hâlâ geçici tokenlarla. Kesinleştirmek için gerekenler: resmî Olleyy logo dosyaları (SVG), kurumsal yazı tipi ve lisansı, mevcut Olleyy uygulama/panel ekranlarından referans görüntüler, renk paleti.

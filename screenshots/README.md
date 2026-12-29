@@ -142,3 +142,16 @@ Kurgusal verilerle, prototipin ilgili ekranından alınmış statik görüntüle
 | k24-iptal-onayi | Müşteri iptal onayı |
 | k25-favoriler | Favoriler ve son oynadıklarım |
 | t20-tesis-rezervasyon-mobil | Tesis rezervasyonları mobil |
+
+## Gerçek tarayıcı (Chromium 159, CTO #10)
+
+Yukarıdaki görüntülerden farklı olarak bunlar gerçek tarayıcıda alındı (raw.githack üzerinden, `tests/viewport.html` ve `tests/browser-qa.html`). 390/360 px görüntüler aynı tarayıcıda o genişlikte iframe içindedir.
+
+| Dosya | Ekran |
+|---|---|
+| r01-qa-sonuclari-chromium-1440 | `browser-qa.html` sonuç ekranı: 37/37 |
+| r02-tekrar-basvuru-engeli-chromium-1440 | Kayıtlı sporcuyla kesin eşleşme: onay kapalı, mevcut karta bağla |
+| r03-ozet-kupon-chromium-1440 | Rezervasyon özeti: kupon uygulandı, sürüm 2 şartları |
+| r04-padel-saat-kosulu-chromium-390 | Padel 20:00: gün/saat koşulu dışında, damga yok |
+| r05-veli-cocuk-secici-chromium-360 | Veli ana sayfa, çocuk seçici |
+| r06-loyalty-surumler-chromium-1280 | Tesis loyalty program detayı, kural sürümleri |
