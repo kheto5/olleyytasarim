@@ -145,6 +145,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .b-warning { background: var(--warning-100); color: var(--warning-700); }
 .b-danger { background: var(--danger-100); color: var(--danger-600); }
 .b-info { background: var(--info-100); color: var(--info-600); }
+.sample-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 800; color: var(--warning-700); background: var(--warning-100); border-radius: var(--r-pill); padding: 2px 8px; white-space: nowrap; }
 
 /* Sekmeler ve filtre çipleri */
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: var(--sp-4); overflow-x: auto; }

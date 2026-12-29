@@ -26,14 +26,24 @@
 Veli formu:
 - Zorunlu: sporcu adı, soyadı, doğum tarihi, tercih edilen grup, veli adı, telefon (10–11 hane), e-posta, aydınlatma metni onayı.
 - Belgeler isteğe bağlı gönderilebilir; eksik belge başvuruyu engellemez, rozetle işaretlenir.
-- **Tekrar kontrolü:** Aynı ad + soyad + doğum tarihiyle kayıtlı sporcu veya bekleyen başvuru varsa veli uyarılır ve isterse yine de gönderir. Başvuru "Olası tekrar" rozetiyle gelir.
-  - Öneri: üretimde eşleştirme veli telefonu/e-postası ve Türkçe karakter normalizasyonuyla da yapılmalı. Kesin eşleştirme kuralı ürün sahibinin kararı.
+- **Tekrar kontrolü (CTO #10 revizyonu):** Ad, soyad ve doğum tarihi karşılaştırılır. Ad ve soyad önce Türkçe kurallarıyla küçük harfe çevrilir ve boşluklar sadeleştirilir (`İ→i`, `I→ı`; "MERT YILMAZ" = "Mert Yılmaz").
+  - **Kesin eşleşme:** normalize ad, soyad ve doğum tarihi aynı.
+  - **Olası eşleşme:** yalnız Türkçe harf farkı var (ş/s, ı/i, ö/o, ü/u, ğ/g, ç/c; "Kerem Ozturk" ~ "Kerem Öztürk").
+  - Karşılaştırma hem **kayıtlı sporcularla (aktif ve pasif)** hem **bekleyen başvurularla** yapılır; başvurudaki bayrağa bağlı değildir.
+  - Veli formunda eşleşme varsa veli uyarılır, isterse yine gönderir.
+  - Gerçek kişi eşleştirmesi otomatik yapılmaz. Veli telefonu/e-postası ile ek eşleştirme ürün kararıdır (§8 madde 3).
 
 Yönetici kararı:
 - **Onay** sporcu kartı oluşturur (durum Aktif, kayıt tarihi bugün, grup boş), veli için hesap daveti oluşturur ("davet gönderildi").
-- **Olası tekrar** başvuruda onay kapalıdır (aynı çocuk için ikinci kart açılmamalı). Ret gerekçesi "Tekrar başvuru" hazır gelir.
+- **Kayıtlı sporcuyla kesin eşleşme:** yeni kart açılamaz, "Onayla" kapalıdır. Seçenekler: **Mevcut karta bağla** (başvuru "mevcut karta bağlandı" olarak kapanır, yeni kart açılmaz; pasif sporcu için "yeniden aktifleştir" isteğe bağlı kutudur) veya **Reddet** ("Tekrar başvuru" gerekçesi hazır gelir).
+- **Kayıtlı sporcuyla olası eşleşme:** **Mevcut karta bağla**, **Farklı kişi, yeni kart aç** (gerekçe zorunlu, sporcu geçmişine yazılır) veya **Reddet**.
+- **Yalnız bekleyen başvuruyla eşleşme:** biri onaylanabilir; onay penceresi diğer başvuruyu adıyla uyarır. Onaydan sonra diğer başvuru kayıtlı sporcuyla kesin eşleşmeye döner ve yeni kart açamaz.
+- **Onay anında yeniden değerlendirme:** "Onayla ve kartı oluştur" basıldığında eşleşmeler yeniden hesaplanır. Sayfa açıldıktan sonra başka bir onay yapılmışsa kart açılmaz ve yönetici uyarılır. Karar verilmiş başvuruya ikinci karar verilmez.
 - **Eksik belge** varsa onay penceresinde "Eksik belgeyle onaylıyorum" işaretlenmeden ilerlenmez.
-- **Talep edilen grup dolu** veya **yaş aralığı uymuyor** ise uyarı gösterilir ama onay engellenmez; atama aşamasında çözülür.
+- Üç kapasite durumu ayrı uyarı olarak gösterilir:
+  - **Grup dolu:** dolu gruba atama engellenir (atama penceresinde grup seçilemez). Onay sporcuyu grupsuz açar. Bekleme listesi yoktur. Grupsuz onayın kalıcı kural olup olmadığı **açık karar** (§8 madde 8).
+  - **Yaş uyumsuz:** atamada grup "yaş aralığı dışında" rozetiyle seçilebilir. Engellenip engellenmeyeceği **açık karar** (§8 madde 9).
+  - **Paket aktif sporcu sınırı dolu:** Başvurular ekranındaki "Demo: paket sınırı dolu" ile gösterilir. Prototip uyarıyla onaya izin verir; bu kesin ticari kural değildir (§8 madde 7).
 - **Ret** gerekçe ister: Kapasite dolu / Yaş aralığı uygun değil / Eksik belge / Tekrar başvuru / Diğer. "Diğer" seçilince veliye açıklama zorunlu. Veliye bilgilendirme metni hazırlanır; gerçek gönderim kanalı D2 İletişim modülünde.
 - Her karar tarihiyle saklanır ve sporcu geçmişine yazılır.
 
@@ -89,7 +99,10 @@ D1'de hiçbir yerde gerçek SMS, e-posta veya push yoktur. Davet, ret bilgisi ve
 4. Zorunlu belge türleri kulüp ayarı mı olacak?
 5. Transfer ve ay ortası kayıtta aidatın hangi tarihten değişeceği.
 6. Telafi hakkı kuralı ve tatil takvimi kaynağı.
-7. Aktif sporcu paket sınırı (Professional: 500) aşılınca davranış: onay engeli mi, uyarı mı?
+7. Aktif sporcu paket sınırı (Professional: 500, örnek) dolunca davranış: onay engeli mi, uyarıyla devam mı, paket yükseltme önerisi mi?
+8. Talep edilen grup doluyken onay: sporcu grupsuz mu açılır, onay mı ertelenir? (Prototip grupsuz açar; bekleme listesi yok.)
+9. Yaş aralığı dışındaki gruba atama: engel mi, gerekçeli izin mi?
+10. Kesin eşleşmede "mevcut karta bağla" sonrası veli iletişim bilgisindeki farkın nasıl ele alınacağı.
 
 ## 9. Prototipin teknik notu
 
