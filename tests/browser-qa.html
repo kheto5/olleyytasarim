@@ -120,6 +120,19 @@ td.ok{color:#16834a;font-weight:800}td.bad{color:#c62f3a;font-weight:800}tr.grp 
       check(/başlıyor/.test(Y().earnCheck({ facility: "f1", field: "h1", date: "2026-12-28", start: "20:00" }, lp1, true) || ""), "Tarih koşulu: başlamamış program damga vermez"); lp1.start = st0;
       var k93 = Y().coupon("k93");
       check(/Aralık 2026/.test(Y().couponCheck(k93, { facility: "f1", field: "h1", date: "2026-12-29", slot: "22:00" }).why || "") && Y().couponCheck(k93, { facility: "f1", field: "h1", date: "2027-01-02", slot: "22:00" }).ok, "Aylık sınır rezervasyon ayına göre (Can)");
+      /* ---------- CTO #10 2. kontrol: kupon kazandıran rezervasyonun iadesi ---------- */
+      group("CTO #10 · iade: sürüm ve sonraki birikim (1440×900)");
+      await boot(1440, 900); await role("tesis");
+      var L2 = S().loy, sq = 0;
+      function mkd(cust) { var b = { id: "qa" + (++L2.seq), facility: "f1", field: "h1", customer: cust, date: "2026-12-2" + (sq % 8 + 1), start: String(10 + (sq++ % 12)).padStart(2, "0") + ":00", price: 2400, discount: 0, coupon: null, pay: "odendi", status: "onaylandi" }; b.end = Y().endOf(b.start); L2.bookings.push(b); Y().complete(b.id); return b; }
+      function liveC(cust) { return L2.coupons.filter(function (c) { return c.customer === cust && c.program === "lp1" && c.status === "aktif"; }); }
+      mkd("m5"); var w5 = mkd("m5"), k5 = L2.coupons.filter(function (c) { return c.fromBooking === w5.id; })[0], a5 = mkd("m5"), n5 = liveC("m5").length;
+      await nav("#/tesis/rezervasyonlar?tab=gecmis"); Y().refund(w5.id); W().OP.render();
+      check(k5.status === "geri" && Y().progOf("m5", "lp1") === 0 && liveC("m5").length === n5 && liveC("m5").some(function (c) { return c.fromBooking === a5.id; }), "Kupondan sonra 1 damga: iade sonrası 4 + 1 = 5, kupon son rezervasyona yeniden verildi, ödül sayısı aynı");
+      var kb2 = mkd("m1"), kk2 = L2.coupons.filter(function (c) { return c.fromBooking === kb2.id; })[0], lpx = Y().prog("lp1");
+      lpx.threshold = 10; lpx.version = 3; lpx.versions.push({ v: 3, at: "2026-12-29", note: "Eşik 10 (QA)", terms: Y().termsOf(lpx) });
+      Y().refund(kb2.id); await nav("#/tesis/rezervasyon/" + kb2.id);
+      check(kk2.status === "geri" && Y().progOf("m1", "lp1") === 4 && txt().indexOf("sürüm 2 şartlarıyla kazanılan kupon geri alındı") >= 0, "Eşik 10'a çıktıktan sonra iade: 4/10 (9/10 değil), hareket sürüm 2");
     } catch (e) { check(false, "Betik hatası", String(e && e.message || e)); }
     document.getElementById("sum").textContent = "SONUÇ: " + pass + "/" + n + " geçti" + (fail ? " · " + fail + " kaldı" : "");
     document.title = "QA " + pass + "/" + n;

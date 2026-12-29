@@ -9,6 +9,7 @@ node tests/flowR1.js prototype   # CTO #10: tekrar başvuru ve kapasite
 node tests/flow2.js prototype    # D2 kritik A akışı
 node tests/flow3.js prototype    # D3 kritik B akışı
 node tests/flowR3.js prototype   # CTO #10: sadakat kuralları
+node tests/flowR4.js prototype   # CTO #10 2. kontrol: kupon kazandıran rezervasyonun iadesi
 ```
 
 Her betik sonunda `ALL GOOD` veya hata listesi yazar.

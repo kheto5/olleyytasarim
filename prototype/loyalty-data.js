@@ -169,7 +169,7 @@
       if (!why && !stampedBy(bid, p.id)) {
         var n = progOf(b.customer, p.id) + 1, cp = null;
         ev(b.customer, p.id, bid, "damga", n + "/" + p.threshold, p.version);
-        if (n >= p.threshold) { setProg(b.customer, p.id, 0); cp = issueCoupon(b.customer, p, bid); } else setProg(b.customer, p.id, n);
+        if (n >= p.threshold) { setProg(b.customer, p.id, n - p.threshold); cp = issueCoupon(b.customer, p, bid); } else setProg(b.customer, p.id, n);
         res.results.push({ p: p, n: n, coupon: cp });
         if (!res.stamped) { res.stamped = true; res.n = n; res.p = p; } if (cp && !res.coupon) res.coupon = cp;
       } else if (why && p.scope.fields.indexOf(b.field) >= 0 && (p.status === "aktif" || p.status === "butce" || p.status === "duraklatildi")) {
@@ -185,17 +185,48 @@
     b.coupon = null; b.discount = 0;
   }
   function noShow(bid) { var b = booking(bid); if (!b || b.status !== "onaylandi") return; b.status = "gelmedi"; var p = visibleProgram(b.facility); if (p) ev(b.customer, p.id, bid, "yok", "Gelmedi (no-show) olarak işaretlendi, damga verilmedi"); releaseCoupon(b, "Gelinmeyen rezervasyonda kupon kullanılmış sayılmadı, geri yüklendi"); OP.save(); }
+  // İade (CTO #10 P0): geçerli damga sayısı korunur, uydurulmaz ve kaybolmaz.
+  // Kupon kazandıran rezervasyon iade edilirse: kupon geri alınır; o döngüden (kuponun verildiği sürümün eşiği − 1) geçerli damga
+  // kalır ve kupondan sonra kazanılan damgalar korunur. Toplam güncel eşiği doldurursa ve program aktifse, eşiği tamamlayan en son
+  // geçerli rezervasyona bir kupon yeniden verilir (açık karar: bekletme de seçilebilir). Hareket, kaynak kazanımın sürümüyle yazılır.
+  function stampEvent(bid, pid) { return L().events.filter(function (e) { return e.booking === bid && e.program === pid && e.type === "damga"; })[0] || null; }
+  function liveIssued(bid, pid) { return L().coupons.filter(function (c) { return c.fromBooking === bid && c.program === pid && c.status !== "geri"; })[0] || null; }
+  function reissueSource(cid, p, exclude) {
+    return L().bookings.filter(function (x) { return x.customer === cid && x.facility === p.facility && x.id !== exclude && x.status === "tamamlandi" && netStamps(x.id, p.id) > 0 && !liveIssued(x.id, p.id); })
+      .sort(function (a, b) { return (b.date + b.start).localeCompare(a.date + a.start); })[0] || null;
+  }
   function refund(bid) {
     var b = booking(bid); if (!b || b.status !== "tamamlandi") return { ok: false };
     b.status = "iade"; b.pay = "iade";
     var msgs = [];
     L().programs.forEach(function (p) {
       if (!stampedBy(bid, p.id)) return;
-      var issued = L().coupons.filter(function (c) { return c.fromBooking === bid && c.program === p.id; })[0], msg;
-      if (issued && issued.status === "aktif") { issued.status = "geri"; setProg(b.customer, p.id, p.threshold - 1); msg = "Rezervasyon iade edildi; bu rezervasyonla kazanılan kupon geri alındı, ilerleme " + (p.threshold - 1) + "/" + p.threshold + " oldu"; }
-      else if (issued) msg = "Rezervasyon iade edildi; bu rezervasyonla kazanılan kupon zaten kullanılmış, geri alınmadı (açık karar)";
-      else { setProg(b.customer, p.id, Math.max(0, progOf(b.customer, p.id) - 1)); msg = "Rezervasyon iade edildi, damga geri alındı"; }
-      ev(b.customer, p.id, bid, "geri", msg, p.version); msgs.push(msg);
+      var se = stampEvent(bid, p.id), ver = (se && se.version) || p.version, issued = liveIssued(bid, p.id), msg, re = null, reissue = false;
+      if (issued && issued.status === "aktif") {
+        issued.status = "geri";
+        var tIss = (issued.terms && issued.terms.threshold) || p.threshold, after = progOf(b.customer, p.id), carry = (tIss - 1) + after;
+        ver = (issued.terms && issued.terms.version) || ver;
+        msg = "Rezervasyon iade edildi; sürüm " + ver + " şartlarıyla kazanılan kupon geri alındı. Geçerli damga: o döngüden " + (tIss - 1) + (after ? " + kupondan sonra " + after : "") + " = " + carry;
+        if (carry >= p.threshold && p.type === "damga") {
+          if (p.status === "aktif") { reissue = true; re = reissueSource(b.customer, p, bid); carry -= p.threshold; msg += "; güncel eşik (" + p.threshold + ") dolu olduğu için kupon son geçerli rezervasyona yeniden verildi"; }
+          else msg += "; güncel eşik dolu ama program aktif değil, ödül verilmedi (açık karar)";
+        }
+        setProg(b.customer, p.id, carry);
+        msg += ", ilerleme " + carry + "/" + p.threshold;
+      } else if (issued && (issued.status === "kullanildi" || issued.status === "ayrildi")) {
+        msg = "Rezervasyon iade edildi; bu rezervasyonla kazanılan kupon zaten kullanılmış, geri alınmadı ve ilerleme değişmedi (açık karar)";
+      } else if (issued) {
+        msg = "Rezervasyon iade edildi; bu rezervasyonla kazanılan kuponun süresi dolmuştu, ilerleme değişmedi";
+      } else {
+        var cur = progOf(b.customer, p.id);
+        setProg(b.customer, p.id, Math.max(0, cur - 1));
+        msg = "Rezervasyon iade edildi, damga geri alındı" + (cur ? "" : " (ilerleme zaten 0; açık karar)");
+      }
+      ev(b.customer, p.id, bid, "geri", msg, ver); msgs.push(msg);
+      if (reissue) {
+        var c = issueCoupon(b.customer, p, re ? re.id : null), e = L().events[L().events.length - 1];
+        e.note = "Yeniden hesaplama (" + b.id + " iadesi): " + e.note; c.reissuedFrom = issued.id;
+      }
     });
     releaseCoupon(b, "İade edilen rezervasyonda kullanılan kupon geri yüklendi");
     OP.save(); return { ok: true, msg: msgs[0] || "İade edildi; damga yoktu" };

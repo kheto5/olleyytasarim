@@ -151,3 +151,21 @@ Bu bölüm DOM betiklerinden (bölüm 8–9, `tests/flow*.js`, jsdom) ayrıdır.
 Gerçek tarayıcı ekran görüntüleri: `screenshots/browser/` (r01 sonuç ekranı, r02–r06 ekranlar).
 
 **Marka notu:** Renk, yazı tipi ve logo hâlâ geçici tokenlarla. Kesinleştirmek için gerekenler: resmî Olleyy logo dosyaları (SVG), kurumsal yazı tipi ve lisansı, mevcut Olleyy uygulama/panel ekranlarından referans görüntüler, renk paleti.
+
+## 11. CTO #10 ikinci kontrol: kupon kazandıran rezervasyonun iadesi (`flowR4.js`)
+
+Kural: `docs/HANDOFF.md` §18. DOM betiği `tests/flowR4.js` (18 kontrol); gerçek tarayıcıda `tests/browser-qa.html` son grup.
+
+| # | Adım | Beklenen |
+|---|---|---|
+| İ1 | Müşteri 3/5 → 2 tamamlanan rezervasyon (5/5, kupon) → 1 tamamlanan daha (1/5) → kuponu kazandıran rezervasyonu iade et | Kupon geri alınır; 4 + 1 = 5 geçerli damga, kupon son rezervasyona yeniden verilir; ilerleme 0/5; aktif kupon sayısı değişmez |
+| İ2 | İ1'deki hareket | "sürüm 2 şartlarıyla … o döngüden 4 + kupondan sonra 1 = 5", hareket sürümü 2 |
+| İ3 | Aynı rezervasyonu tekrar iade etmeyi dene | Hiçbir şey olmaz, ikinci hareket ve ikinci kupon yok |
+| İ4 | İ1'deki son rezervasyonu da iade et | Yeniden verilen kupon geri alınır, 4/5, aktif kupon yok |
+| İ5 | Program duraklatılmışken İ1 benzeri iade | Damgalar korunur (5/5), ödül verilmez, hareket "açık karar" der. Program aktif olunca sonraki rezervasyonda kupon ve 1/5 |
+| İ6 | Kupon kullanılmışken kuponu kazandıran rezervasyonu iade et | Kupon geri alınmaz, ilerleme değişmez (açık karar) |
+| İ7 | Kuponun süresi dolmuşken iade | İlerleme değişmez |
+| İ8 | Normal damga iadesi | İlerleme 1 düşer, hareket damganın sürümüyle |
+| İ9 | Kaan 4/5 → tamamla (sürüm 2 kuponu) → programı sürüm 3, eşik 10 yap → kuponu kazandıran rezervasyonu iade et | **4/10** (9/10 değil), hareket sürüm 2, tesis rezervasyon detayında iade nedeni görünür |
+
+Önceki senaryolar (normal iade, başka program, bütçe ve aylık hakkın geri verilmesi) `flow3.js` ve `flowR3.js` ile yeniden çalıştırıldı ve geçti.

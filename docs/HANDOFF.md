@@ -207,8 +207,21 @@ Eşik (5), ödül (%20, en fazla ₺600), kupon süresi (30 gün), aylık kullan
 | Müşteri iptali (oynanmadan) | Verilmez | Geri yüklenir (süresi dolmadıysa) |
 | Gelmedi (tesis işaretler) | Verilmez | Geri yüklenir |
 | Tamamlanmış rezervasyonun iadesi | Geri alınır | Geri yüklenir |
-| İade edilen rezervasyon kupon kazandırmıştı, kupon kullanılmadı | Kupon **geri alınır**, ilerleme eşik−1 olur | — |
-| İade edilen rezervasyon kupon kazandırmıştı, kupon kullanıldı | Geri alınmaz | **Açık karar** (§21) |
+| İade edilen rezervasyon kupon kazandırmıştı, kupon kullanılmadı | Kupon **geri alınır**; ilerleme aşağıdaki kurala göre yeniden hesaplanır | — |
+| İade edilen rezervasyon kupon kazandırmıştı, kupon kullanıldı | Geri alınmaz, ilerleme değişmez | **Açık karar** (§22 madde 16) |
+| İade edilen rezervasyon kupon kazandırmıştı, kuponun süresi dolmuştu | Geri alınacak bir şey yok, ilerleme değişmez | — |
+
+**Kupon kazandıran rezervasyonun iadesi (CTO #10, 2. kontrol).** Amaç: geçerli damga sayısı ne artar ne kaybolur.
+
+1. Kuponun verildiği sürümün eşiği T₀ ise, o döngüden **T₀ − 1** geçerli damga kalır (iade edilen rezervasyon düşer).
+2. Kupondan sonra kazanılmış damgalar (şu anki ilerleme) korunur ve buna eklenir: yeni ilerleme = (T₀ − 1) + sonraki damgalar.
+3. Eşik sonradan değiştiyse güncel eşikle gösterilir. Örnek: sürüm 2 (eşik 5) kuponu, sonra sürüm 3 (eşik 10), iade → **4/10**. 9/10 olmaz.
+4. Toplam güncel eşiği doldurursa (örnek: 4 + 1 = 5/5) ve program aktifse, kupon **eşiği tamamlayan en son geçerli rezervasyona** yeniden verilir ve ilerleme kalan fazlaya iner. Ödül sayısı artmaz: biri geri alınır, biri verilir. O rezervasyon da iade edilirse aynı kural tekrar işler.
+5. Program aktif değilse (duraklatılmış, bütçe dolu, bitmiş) ödül verilmez, damgalar korunur (ilerleme eşiği gösterebilir). Program yeniden aktif olunca sonraki tamamlanan rezervasyonda ödül verilir ve eşiği aşan damga sonraki döngüye taşınır.
+6. İade hareketi, kaynak kazanımın sürümüyle (kuponun verildiği sürüm, yoksa damganın sürümü) kaydedilir. Aynı rezervasyon ikinci kez iade edilemez; aynı olay için ikinci ödül oluşmaz.
+7. Normal damganın iadesinde (kupon kazandırmamış) ilerleme 1 düşer. İlerleme 0'sa (damga önceki döngüde kalmış) prototip 0'da bırakır: açık karar §22 madde 27.
+
+Bu, prototip simülasyonudur. Üründe ledger, olay kaydı ve iade mantığını yazılım ekibi tasarlar.
 
 - Hiçbir bakiye elle değiştirilemez; düzeltme yalnız rezervasyon durumunun değişmesiyle olur. Hareket geçmişi salt okunurdur.
 - Üründe olay ve işlem kaydı, denetim izi ve ledger modelini yazılım ekibi tasarlar; prototipteki geçmiş yalnız görsel akıştır.
@@ -247,7 +260,7 @@ Eşik (5), ödül (%20, en fazla ₺600), kupon süresi (30 gün), aylık kullan
 
 ## 22. D3 açık kararları
 
-(CTO #10 revizyonu ile 23–26 eklendi.)
+(CTO #10 revizyonu ile 23–26, ikinci kontrolüyle 27–29 eklendi.)
 
 15. Gerçek eşik, oran, üst sınır, süre, aylık sınır ve bütçe değerleri (ürün sahibinin fiyat çalışması).
 16. İade edilen rezervasyonla kazanılmış ve **kullanılmış** kupon: geri alınmaz mı, sonraki ödülden mi düşülür?
@@ -261,3 +274,6 @@ Eşik (5), ödül (%20, en fazla ₺600), kupon süresi (30 gün), aylık kullan
 24. Bütçe dolunca veya program duraklatılınca/sona erince verilmiş kuponlar kullanılabilir mi? (Prototip: evet, bütçe aşılabilir; hak sessizce silinmez.)
 25. Kupon bir sonraki sürümde tamamen kaldırılan bir sahada kullanılabilir mi? (Prototip: verildiği sürüme göre evet.)
 26. Gece yarısını aşan rezervasyonun (23:30–00:30) hangi günün kuralına sayılacağı.
+27. Önceki döngüye ait (kuponu zaten verilmiş) bir damganın iadesi: sonraki ilerlemeden mi düşülür, yok mu sayılır? (Prototip: varsa ilerlemeden 1 düşer, 0'sa değişmez.)
+28. Kupon kazandıran rezervasyonun iadesinden sonra eşik yine doluyorsa: kupon hemen yeniden mi verilir, bir sonraki tamamlanan rezervasyona mı bırakılır? Yeniden verilen kuponun süresi baştan mı başlar? (Prototip: hemen, son geçerli rezervasyona, güncel sürüm şartlarıyla ve yeni süreyle.)
+29. Program aktif değilken iade sonrası eşik doluyorsa ödülün ne zaman verileceği. (Prototip: program aktif olunca sonraki tamamlanan rezervasyonda.)
