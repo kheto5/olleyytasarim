@@ -31,6 +31,7 @@ td.ok{color:#16834a;font-weight:800}td.bad{color:#c62f3a;font-weight:800}tr.grp 
   async function click(sel) { var el = typeof sel === "string" ? D().querySelector(sel) : sel; if (!el) throw new Error("bulunamadı: " + sel + " @ " + W().location.hash); el.click(); await sleep(80); }
   function set(id, v) { var el = D().getElementById(id); if (el.type === "checkbox") el.checked = v; else el.value = v; }
   async function role(v) { var s = D().getElementById("demo-role"); s.value = v; s.dispatchEvent(new Event("change", { bubbles: true })); await sleep(120); }
+  function culprit(w) { var c = []; D().querySelectorAll("#app *").forEach(function (el) { var r = el.getBoundingClientRect(); if (r.right > w + 1 && r.width > 0 && !Array.prototype.some.call(el.children, function (k) { return k.getBoundingClientRect().right > w + 1; })) c.push(el.tagName.toLowerCase() + (el.className && typeof el.className === "string" ? "." + el.className.trim().split(/\s+/).join(".") : "") + "→" + Math.round(r.right)); }); return c.slice(0, 4).join(" ; "); }
   function overflowX() { var de = D().documentElement; return de.scrollWidth - de.clientWidth; }
   async function run() {
     out.innerHTML = ""; n = pass = fail = 0; document.getElementById("sum").textContent = "Çalışıyor…";
@@ -43,7 +44,7 @@ td.ok{color:#16834a;font-weight:800}td.bad{color:#c62f3a;font-weight:800}tr.grp 
         await boot(w, h);
         var routes = [["yonetici", ["#/panel", "#/basvurular", "#/basvurular/b2392", "#/sporcular", "#/gruplar", "#/ders-programi", "#/finans", "#/antrenorler", "#/raporlar"]], ["antrenor:c1", ["#/antrenor", "#/antrenor/yoklama/l1", "#/antrenor/program"]], ["veli:Ayşe Arslan", ["#/veli", "#/veli/odemeler", "#/veli/yoklama"]], ["tesis", ["#/tesis", "#/tesis/rezervasyonlar?tab=tumu", "#/tesis/loyalty", "#/tesis/loyalty/lp1", "#/tesis/rapor"]], ["musteri:m1", ["#/m", "#/m/tesis/f1", "#/m/avantajlar", "#/m/rezervasyonlar?tab=gecmis"]]];
         var bad = [];
-        for (var ri = 0; ri < routes.length; ri++) { await role(routes[ri][0]); for (var j = 0; j < routes[ri][1].length; j++) { await nav(routes[ri][1][j]); var o = overflowX(); if (o > 1) bad.push(routes[ri][1][j] + " (+" + o + "px)"); } }
+        for (var ri = 0; ri < routes.length; ri++) { await role(routes[ri][0]); for (var j = 0; j < routes[ri][1].length; j++) { await nav(routes[ri][1][j]); var o = overflowX(); if (o > 1) bad.push(routes[ri][1][j] + " (+" + o + "px: " + culprit(w) + ")"); } }
         check(!bad.length, w + "px: " + routes.reduce(function (t, r) { return t + r[1].length; }, 0) + " ekranda yatay taşma yok", bad.join(", "));
         if (w <= 390) {
           await role("veli:Ayşe Arslan"); await nav("#/veli");
