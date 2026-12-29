@@ -116,6 +116,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .card-head { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--line); }
 .card-head .right { margin-left: auto; }
 .grid { display: grid; gap: var(--sp-4); }
+.grid > * { min-width: 0; } /* uzun içerik ızgara sütununu genişletmesin (gerçek tarayıcı QA, CTO #10) */
 .g-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .g-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .g-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -322,6 +323,7 @@ dl.kv dd { margin: 0; font-weight: 600; }
   dl.kv dd { margin-bottom: 10px; }
   .toolbar { padding: var(--sp-3) var(--sp-4); }
   .toolbar .search { width: 100%; display: flex; }
+  .list .li { flex-wrap: wrap; row-gap: 6px; }
   .t-responsive thead { display: none; }
   .t-responsive, .t-responsive tbody, .t-responsive tr, .t-responsive td { display: block; width: 100%; }
   .t-responsive tr { padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--line); }
