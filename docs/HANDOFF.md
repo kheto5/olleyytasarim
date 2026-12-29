@@ -302,7 +302,7 @@ Kod: `prototype/social.js` (veri, ekranlar, eylemler). Müşteri ekranlarına `l
 
 | Ekran | Yol | Kim görür |
 |---|---|---|
-| Rezervasyon detayı → "Arkadaşlarını davet et" | `#/m/rezervasyon/:id` | Rezervasyon sahibi, yalnız yaklaşan ve onaylı rezervasyonda |
+| Rezervasyon detayı → "Arkadaşlarını davet et" | `#/m/rezervasyon/:id` | Rezervasyon sahibi, yalnız ödenmiş, onaylı ve başlamamış rezervasyonda. Maç saati gelince düğme gizlenir, "davet kapandı" yazar |
 | Ödeme sonucu → "Arkadaşlarını davet et" / "X grubunu davet et" | `#/m/sonuc` | Rezervasyon sahibi |
 | Etkinlik | `#/m/etkinlik/:id` | Düzenleyen ve davetliler (çıkarılanlar hariç) |
 | Davet linki açılışı | `#/m/davet/:token` | Linki açan Olleyy kullanıcısı |
@@ -361,5 +361,9 @@ Profil (`#/m/profil`) → Bildirim tercihleri: davet geldiğinde; rezervasyon de
 | R1 | Daveti reddeden eski grup rotasından üye listesini görüyordu; çıkarılan/ayrılan eski ekrandan işlem yapabiliyordu | Grup içeriği yalnız aktif üyeye; davetliye sınırlı davet özeti. Tüm grup eylemleri rol/üyelik kontrolü yapar |
 | R2 | Kapasite katılma anında kontrol edilmiyordu; çıkarılan linkle sessizce geri dönüyordu | Katılma ve davet anında 30 sınırı; çıkarılan için yeniden davet şartı |
 | R3 | Durum yalnız tarihe bakıyordu; gelmedi "Oynandı" görünüyordu; hatırlatma "aynı gün" ile kısıtlanıyordu | Tarih + saat; Başladı/Oynandı/Gelmedi ayrımı; aktivite yalnız tamamlanan; hatırlatma 12 saat zaman damgasıyla |
+
+| R5-A | Etkinlik son onayı rezervasyonun sahibine bakmıyordu | Son onayda birlikte denetlenir: rezervasyon var, sizin, Olleyy ile ödenmiş, onaylı, başlamamış ve henüz etkinliği yok. Biri tutmazsa pencere kapanır, neden yazar |
+| R5-B | Davet penceresi açıkken grup üyeliği değişirse eski seçimle tüm üyelere davet gidebiliyordu; silinen grup hata veriyordu | Son onayda (etkinlik oluşturma ve davet ekleme) her seçili grup yeniden doğrulanır: grup var ve siz hâlâ aktif üyesiniz; kişi hâlâ tanıdık. Geçersiz seçim varsa hiçbir şey kaydedilmez, "Seçiminiz artık güncel değil" yazar. Reddet yalnız davetli, ayrıl yalnız aktif üye; sil, devret ve çıkar yalnız sahip; çıkar yalnız aktif üye veya bekleyen davete; devir yalnız aktif üyeye. Silinmiş grup hata vermez |
+| R5-C | Saat geçince "Davet oluştur" görünüyor, basınca reddediliyordu | Rezervasyon detayı ve ödeme sonucu aynı kuralı kullanır: düğme yalnız davet açılabilirken görünür. Başlamış rezervasyonda "davet kapandı", ödenmemişte "ödeme tamamlanınca açılır" yazar; etkinliği olan rezervasyonda davet listesine gider |
 
 Prototipte saat **demo saati** ile sürülür (`d.soc.demoNow`, varsayılan 28 Ara 16:00); etkinlik sayfasındaki "Demo saati" seçicisi başlamadan 1 dk önce, başlangıç anı ve maçtan sonra durumlarını gösterir. Üründe sunucu saati kullanılır.

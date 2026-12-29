@@ -245,4 +245,55 @@ Düzeltmeden önce başarısız olan kontroller:
 
 **Regresyon (düzeltmeden sonra):** `flow.js`, `flow2.js` (82), `flow3.js` (61), `flowR1.js` (18), `flowR3.js` (32), `flowR4.js` (18), `flow4.js` (51) hepsi geçti. `flow4.js` içinde yalnız aktivite etiketi metni ("kendi beyanı") güncellendi.
 
-**Gerçek tarayıcı:** `tests/browser-qa.html` **60/60** (Chromium 159; önceki 55 kontrol + "CTO D4" grubunda 5 negatif kontrol, 390 px). Fiziksel telefon testi yapılmadı.
+**Gerçek tarayıcı:** `tests/browser-qa.html` **60/60** (Chromium 159; önceki 55 kontrol + "CTO D4" grubunda 5 negatif kontrol, 390 px). Fiziksel telefon testi yapılmadı. Güncel sonuç §14.
+
+## 14. CTO D4 revizyon denetimi R5: negatif testler (`flowR6.js`)
+
+Kural: `docs/HANDOFF.md` §29a (R5-A, R5-B, R5-C). Testler düzeltmeden **önce** yazıldı ve eski kodda (commit a45cce4) çalıştırıldı. Düzeltme commit'i: `7bbd4d1`.
+
+| Durum | Sonuç |
+|---|---|
+| Düzeltmeden önce (a45cce4) | 8 geçti, **21 başarısız** |
+| Düzeltmeden sonra | **29/29 geçti** |
+
+Düzeltmeden önce başarısız olan kontroller:
+
+- R5-A başka müşterinin rezervasyonuna son onayla etkinlik açılmaz
+- R5-A ödenmemiş rezervasyona etkinlik açılmaz
+- R5-A bulunamayan rezervasyon hata vermeden reddedilir
+- R5-B pencere açıkken gruptan çıkarılan, eski grup seçimiyle etkinlik ve grup daveti oluşturamaz
+- R5-B davet eklerken ayrıldığı grubun üyelerine davet gitmez
+- R5-B reddet yalnız davetliye: aktif üye eski ekrandan reddedemez
+- R5-B ayrıl yalnız aktif üyeye: davetli ayrılamaz
+- R5-B davetliye ayrıl penceresi açılmaz
+- R5-B sahip olmayana grubu sil penceresi açılmaz
+- R5-B sahip olmayana sahiplik devri penceresi açılmaz
+- R5-B çıkarma yalnız aktif üye veya bekleyen davete: ayrılmış kişi değişmez
+- R5-B ayrılmış kişiye sahiplik devri penceresi açılmaz
+- R5-B silinmiş grupta ayrıl hata vermez
+- R5-B silinmiş grupta sil hata vermez
+- R5-B silinmiş grupta devir hata vermez
+- R5-C maç saati gelince Davet oluştur gizlenir
+- R5-C başlamış rezervasyonda davetin neden kapalı olduğu yazar
+- R5-C sonuç ekranı: başlamış rezervasyonda davet düğmesi yok
+- R5-C sonuç ekranı: başkasının rezervasyonunda davet düğmesi yok
+- R5-C sonuç ekranı: ödenmemiş rezervasyonda davet düğmesi yok
+- R5-C sonuç ekranı: etkinliği olan rezervasyonda listeye gider
+
+| # | Senaryo | Beklenen |
+|---|---|---|
+| P1 | Kaan kendi rezervasyonunda davet penceresini açar, son onay başka müşterinin rezervasyonuyla çağrılır | Etkinlik açılmaz |
+| P2 | Ödenmemiş rezervasyon / bulunamayan rezervasyon / aynı rezervasyona ikinci kez | Etkinlik açılmaz, hata vermez |
+| P3 | Padel ikilisi seçiliyken Kaan gruptan çıkarılır, sonra "Davetleri gönder" | Etkinlik ve grup daveti oluşmaz, "Seçiminiz artık güncel değil (Padel ikilisi)" |
+| P4 | Seçili grup pencere açıkken silinir | Hata yok, etkinlik açılmaz |
+| P5 | Mevcut etkinliğe davet eklerken kullanıcı gruptan ayrılmış | Yeni davet gitmez |
+| P6 | Aktif üye eski ekrandan "reddet"; davetli "ayrıl"; sahip olmayan "sil" / "devret"; ayrılmış kişiyi "çıkar" / ona "devret" | Durum değişmez, pencere açılmaz |
+| P7 | Silinmiş grupta ayrıl / sil / devret | Hata yok, pencere açılmaz |
+| P8 | Rezervasyon 18:00, demo saati 17:00 → 18:00 | 17:00'de "Davet oluştur" görünür; 18:00'de gizli, "davet kapandı" yazar |
+| P9 | Ödeme sonucu: başlamış, başkasının, ödenmemiş, etkinliği olan rezervasyon | İlk üçünde davet düğmesi yok; sonuncusunda davet listesine bağlantı |
+
+**Tarayıcı QA bekleme adımları:** CTO'nun ilk çalıştırması rol değişiminden sonraki gezinmede takılmıştı (`app-approve` bulunamadı, `#/veli`). `nav`, `click` ve `role` artık sabit süre beklemiyor: adres değişene, ekran içeriği üç ardışık yoklamada sabit kalana ve iki çizim karesi geçene kadar (en çok 3 sn) bekliyor; `click` öğe görünene kadar yokluyor; `role` rolün gerçekten değiştiğini doğruluyor.
+
+**Regresyon (düzeltmeden sonra):** `flow.js`, `flow2.js` (82), `flow3.js` (61), `flowR1.js` (18), `flowR3.js` (32), `flowR4.js` (18), `flow4.js` (51), `flowR5.js` (36) hepsi geçti.
+
+**Gerçek tarayıcı:** `tests/browser-qa.html` **63/63**, art arda iki çalıştırmada da (Chromium 159; 60 önceki + "CTO D4 R5" grubunda 3 yeni kontrol, 390 px). Fiziksel telefon testi yapılmadı.
