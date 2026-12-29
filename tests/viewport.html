@@ -6,6 +6,26 @@
 // Gerçek tarayıcıda dar ekran testi: prototipi verilen genişlikte bir iframe içinde açar (iframe kendi görünüm alanıdır, medya sorguları bu genişliğe göre çalışır).
 var q = new URLSearchParams(location.search), w = Number(q.get("w") || 390), h = Number(q.get("h") || 844), hash = q.get("hash") || "";
 var f = document.getElementById("f"); f.style.width = w + "px"; f.style.height = h + "px";
-f.src = "../prototype/index.html" + (hash ? "#" + hash : "");
+var setup = q.get("setup") || "", role = q.get("role") || "";
+// Ekran görüntüsü için hazır durumlar (yalnız demo verisi üzerinde, kurgusal)
+if (q.get("reset") !== "0") Object.keys(localStorage).filter(function (k) { return k.indexOf("olleyy-proto") === 0; }).forEach(function (k) { localStorage.removeItem(k); });
+f.onload = function () {
+  var W = f.contentWindow, OP = W.OP; if (!OP || f.dataset.done) return; f.dataset.done = 1;
+  var S = OP.S, Y = OP.loy;
+  function go(h) { W.location.hash = h; }
+  if (setup === "d1") { var b = OP.S.applications.filter(function (a) { return a.id === "b2391"; })[0]; W.document.querySelector; }
+  if (role) OP.setRole(role);
+  if (setup === "d1") { go("#/basvurular/b2391"); setTimeout(function () { W.document.querySelector('[data-act="app-approve"]').click(); setTimeout(function () { W.document.querySelector('[data-act="app-approve-confirm"]').click(); setTimeout(function () { go("#/basvurular/b2392"); }, 120); }, 120); }, 120); return; }
+  if (setup === "b" || setup === "padel") {
+    if (setup === "b") { var kb = S.loy.bookings.filter(function (x) { return x.customer === "m1" && x.date === "2026-12-28"; })[0]; Y.complete(kb.id); }
+    OP.setRole("musteri:m1");
+    S.ui.draft = setup === "b" ? { facility: "f1", field: "h1", date: "2026-12-30", slot: "22:00" } : { facility: "f1", field: "p1", date: "2026-12-30", slot: "20:00" };
+    if (setup === "padel") { var lp2 = Y.prog("lp2"); lp2.status = "aktif"; lp2.budget = 9000; }
+    OP.save(); setTimeout(function () { go(hash || "#/m/ozet"); }, 120); return;
+  }
+  if (setup === "att") { OP.setRole("antrenor:c1"); setTimeout(function () { go("#/antrenor/yoklama/l1"); setTimeout(function () { W.document.querySelector('[data-act="c-att-start"][data-mode="all"]').click(); setTimeout(function () { var b = W.document.querySelector('[data-act="c-att-set"][data-v="gelmedi"]'); if (b) b.click(); }, 120); }, 150); }, 120); return; }
+  if (hash) setTimeout(function () { go(hash); }, 120);
+};
+f.src = "../prototype/index.html?v=" + Date.now() + "#/panel";
 document.getElementById("h").textContent = "Görünüm alanı " + w + "×" + h + " px · gerçek tarayıcı, iframe";
 </script></body></html>
