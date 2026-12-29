@@ -42,7 +42,7 @@
       '<div class="chips" role="group" aria-label="Spor">' + chips + '</div><div class="grid g-3">' + fs.map(function (f) {
         var p = Y.visibleProgram(f.id), padel = f.sports.length === 1 && f.sports[0] === "Padel";
         var min = Math.min.apply(null, f.fields.map(function (x) { return x.price; }));
-        return '<a class="card card-pad fac-card" href="#/m/tesis/' + f.id + '"><div class="fac-img' + (padel ? " padel" : "") + '"><span>' + esc(f.sports.join(" · ")) + '</span></div><div class="row"><div class="strong" style="flex:1">' + esc(f.name) + "</div>" + (me().favorites && me().favorites.indexOf(f.id) >= 0 ? '<span aria-label="Favori">♥</span>' : "") + '</div><div class="small muted">' + esc(f.area) + " · " + OP.money(min) + "’den başlayan saatlik ücret</div>" + (p && p.status === "aktif" ? '<span class="badge b-brand" style="align-self:flex-start">★ ' + esc(p.name) + "</span>" : "") + "</a>";
+        return '<a class="card card-pad fac-card" href="#/m/tesis/' + f.id + '"><div class="fac-img' + (padel ? " padel" : "") + '"><span>' + esc(f.sports.join(" · ")) + '</span></div><div class="row"><div class="strong" style="flex:1">' + esc(f.name) + "</div>" + (me().favorites && me().favorites.indexOf(f.id) >= 0 ? '<span aria-label="Favori">♥</span>' : "") + '</div><div class="small muted">' + esc(f.area) + " · " + OP.money(min) + "’den başlayan saatlik ücret</div>" + (p && p.status === "aktif" ? '<span class="badge b-brand" style="align-self:flex-start">★ Sadakat programı</span><span class="small">' + esc(p.name) + "</span>" : "") + "</a>";
       }).join("") + "</div>";
     return cshell("", "Keşfet", "", body);
   }
