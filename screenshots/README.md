@@ -155,3 +155,6 @@ Yukarıdaki görüntülerden farklı olarak bunlar gerçek tarayıcıda alındı
 | r04-padel-saat-kosulu-chromium-390 | Padel 20:00: gün/saat koşulu dışında, damga yok |
 | r05-veli-cocuk-secici-chromium-360 | Veli ana sayfa, çocuk seçici |
 | r06-loyalty-surumler-chromium-1280 | Tesis loyalty program detayı, kural sürümleri |
+| s01-etkinlik-organizator-chromium-1440 | D4 · Etkinlik: kimler geliyor, davet yönetimi (düzenleyen) |
+| s02-davetlerim-davetli-chromium-390 | D4 · Gruplar: bekleyen etkinlik ve grup davetleri (davetli) |
+| s03-grup-sahibi-chromium-360 | D4 · Grup detayı: üyeler ve roller (sahip) |

@@ -202,3 +202,30 @@ Alternatif yollar: yanlış tesis (Demo Kuzey'de kupon devre dışı), süresi d
 | LOY-08 | Favoriler / geçmişten yeniden rezervasyon | B2-07, B2-10, B2-11 |
 
 LOY-09…13, 15, 16 bu dilimde yoktur. LOY-14 kapsam dışıdır.
+
+## 10. D4 ekranları · Sosyal bağlılık (kapsam onayı bekliyor)
+
+Müşteri Olleyy app/web. Alt menüye "Gruplar" eklendi (5 öğe); profil sağ üstteki avatardan açılır.
+
+| Yol | Ekran | Story |
+|---|---|---|
+| `#/m/gruplar` | Bekleyen davetler, gruplarım, düzenlediğim ve davet edildiğim etkinlikler | LOY-09, LOY-10 |
+| `#/m/grup/:id` | Grup detayı: üyeler, roller, grup linki, grubun etkinlikleri, grupla tekrar rezervasyon | LOY-10 |
+| `#/m/etkinlik/:id` | Etkinlik: kimler geliyor, yanıt, davet yönetimi, link, değişiklik/iptal bilgisi, geçmiş | LOY-09, LOY-11 |
+| `#/m/davet/:token` | Etkinlik veya grup davet linki açılışı ve hata durumları | LOY-09, LOY-10 |
+| `#/m/profil` | Aktivite geçmişi, görünürlük, bildirim tercihleri | LOY-11, LOY-12 |
+| `#/m/kisi/:id` | Tanıdık kişinin adı ve (izin verdiyse) aktivite özeti | LOY-12 |
+| `#/m/rezervasyon/:id`, `#/m/sonuc` | "Arkadaşlarını davet et" / "Grubunu davet et" girişleri | LOY-09 |
+
+Demo rolleri: Kaan Yılmaz (düzenleyen, grup sahibi), Can Ural (davetli, padel grubu sahibi), Ece Tan (bekleyen davetleri olan kişi; aktivitesi gizli).
+
+## 11. Story kapsamı (D4)
+
+| Story | Durum |
+|---|---|
+| LOY-09 Normal rezervasyona bağlı private etkinlik/arkadaş daveti | Tasarlandı (kapsam onayı bekliyor) |
+| LOY-10 Kalıcı arkadaş/spor grupları | Tasarlandı (kapsam onayı bekliyor) |
+| LOY-11 Rezervasyon/davet hatırlatma ve tercih | Tasarlandı (kapsam onayı bekliyor) |
+| LOY-12 Spor aktivite geçmişi ve görünürlük | Tasarlandı (kapsam onayı bekliyor) |
+| LOY-13, LOY-15, LOY-16 | Eklenmedi (yalnız ayrı onayla) |
+| LOY-14 | İptal, kapsam dışı |

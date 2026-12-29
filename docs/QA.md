@@ -169,3 +169,131 @@ Kural: `docs/HANDOFF.md` §18. DOM betiği `tests/flowR4.js` (18 kontrol); gerç
 | İ9 | Kaan 4/5 → tamamla (sürüm 2 kuponu) → programı sürüm 3, eşik 10 yap → kuponu kazandıran rezervasyonu iade et | **4/10** (9/10 değil), hareket sürüm 2, tesis rezervasyon detayında iade nedeni görünür |
 
 Önceki senaryolar (normal iade, başka program, bütçe ve aylık hakkın geri verilmesi) `flow3.js` ve `flowR3.js` ile yeniden çalıştırıldı ve geçti.
+
+## 12. D4 sosyal bağlılık (kapsam onayı bekliyor)
+
+DOM betiği `tests/flow4.js`: 51/51. Gerçek tarayıcıda `tests/browser-qa.html` iki "D4" grubu (1440 ve 390 px, 8'er kontrol) ve 33 ekranda taşma kontrolü (D4 ekranları dahil): **55/55** (Chromium 159, iframe genişliği; fiziksel telefon değil).
+
+| # | Adım | Beklenen |
+|---|---|---|
+| S1 | Kaan → Gruplar | 2 grup, düzenlediği ve davet edildiği etkinlikler |
+| S2 | "Bu akşam 20:00 maç" | 2 katılıyor · 1 katılmıyor · 2 yanıt bekleniyor; görünürlük "Yalnız davet edilenler" |
+| S3 | Yanıt vermeyenlere hatırlat, sonra tekrar | İlki kaydedilir, ikincisi 12 saat dolmadan engellenir (§13) |
+| S4 | Yeni rezervasyon → sonuç → Arkadaşlarını davet et → adı boş bırak | Kayıt yok, alan hatası |
+| S5 | Grubu seç → Davetleri gönder | Yalnız aktif üyeler (3), daveti bekleyen grup üyesi yok; link açık |
+| S6 | Kişi davet et | Zaten davetli olanlar seçilemez; yeni kişi eklenir; biri çıkarılır |
+| S7 | Can → Gruplar | Alt menüde rozet; bekleyen davet; Katılıyorum → Katılamıyorum değişir; düzenleyen araçları yok |
+| S8 | Ece → etkinliği aç | Davetli değil, görüntüleyemez; davet linkiyle katılır |
+| S9 | Kaan linki kapatır → Ece eski linki açar | "Artık geçerli değil" |
+| S10 | Demo: tesis saati değiştirdi → Can etkinliği açar | "Rezervasyon değişti: saat 20:00 → …" |
+| S11 | Kaan rezervasyonu iptal eder → Ece etkinliği açar | "Rezervasyon iptal edildi", yanıt düğmesi yok |
+| S12 | Kaan → Can'ın profili / Ece'nin profili / tanımadığı kişi | Can (grup görünürlüğü) özet görünür; Ece gizli; tanımadığı kişi açılmaz |
+| S13 | Profil → görünürlük ve hatırlatma değiştir | Kaydedilir, önizleme güncellenir; çocuk/veli verisi yok |
+| S14 | Yeni grup: "ab", mevcut adın büyük harflisi, geçerli ad | Kısa ad hatası, tekrar ad hatası, eklenen kişi "davetli" |
+| S15 | Grup → Bu grupla tekrar rezervasyon → öde | Aynı saha/saat önerilir; sonuçta "grubunu davet et"; davet otomatik gitmez |
+| S16 | Sahipliği devret → gruptan ayrıl | Yeni sahip Can; Kaan üye olur, ayrılır, gruba erişemez |
+| S17 | Kaynak tarama | `social.js` içinde kapsam dışı özellik metni yok |
+
+## 13. CTO D4 kabul denetimi: negatif testler (`flowR5.js`)
+
+Kural: `docs/HANDOFF.md` §29a. Testler düzeltmeden **önce** yazıldı ve eski kodda çalıştırıldı.
+
+| Durum | Sonuç |
+|---|---|
+| Düzeltmeden önce (commit 1e64ada) | 15 geçti, **21 başarısız** |
+| Düzeltmeden sonra | **36/36 geçti** |
+
+Düzeltmeden önce başarısız olan kontroller:
+
+- R1 reddeden: eski grup rotası üye listesini göstermez
+- R1 reddeden: grupla tekrar rezervasyon çalışmaz
+- R1 çıkarılan: grup linkini kapatamaz
+- R1 çıkarılan: üye davet penceresi açılmaz
+- R1 ayrılan: grupla tekrar rezervasyon çalışmaz
+- R2 çıkarılan: eski linkle otomatik dönüş yok, sahipten yeniden davet gerekir
+- R2 29→30: ayrılan kişi linkten katılabilir
+- R2 29→30: yer açılınca katılım kabul edilir
+- R2 30 doluyken yeni davet gönderilmez
+- R3 20:00 (tam saat): yanıt kapalı, durum "başladı"
+- R3 23:00: eski ekrandan yanıt kabul edilmez
+- R3 23:00: linkten yanıt kabul edilmez
+- R3 başladıktan sonra yeni davet açılmaz
+- R3 başladıktan sonra hatırlatma yok
+- R3 başladıktan sonra yeni link yok
+- R3 başlamış rezervasyona geç etkinlik açılmaz
+- R3 gelmedi: "Oynandı" değil, gelmedi gösterilir
+- R3 gelmedi: davetlinin aktivitesinde sayılmaz
+- R3 sonuç bekleyen: profilde ayrıca belirtilir
+- R3 tamamlanan: aktiviteye öz-beyan olarak girer
+- R3 hatırlatma: 12 saat sonra izin verilir (metinle aynı kural)
+
+| # | Senaryo | Beklenen |
+|---|---|---|
+| N1 | Ece Padel ikilisi davetini reddeder, eski grup rotasını açar | "Erişiminiz yok", üye listesi ve kişi bağlantısı yok; grup linki önizlemesi de üye listesi göstermez |
+| N2 | Reddeden/ayrılan eski ekrandan "Bu grupla tekrar rezervasyon" | Taslak oluşmaz |
+| N3 | Çıkarılan üye eski ekrandan link kapat / üye davet et | Link açık kalır, pencere açılmaz; grubun geçmiş etkinliği görünmez |
+| N4 | Çıkarılan üye eski grup linkini açar | "Linkle katılamazsınız, sahibin yeniden davet etmesi gerekir"; doğrudan eylem de reddedilir |
+| N5 | 30 aktif üyeli grupta davetli kabul eder / linkle katılır / sahip yeni davet gönderir | Üçü de reddedilir; aktif üye 30 kalır |
+| N6 | 29 üyeye bir ayrılan kişi linkle döner | Kabul edilir (30) |
+| N7 | Demo saati 20:00, 20:00 maçı | Yanıt düğmesi yok, "Başladı · sonuç bekleniyor" |
+| N8 | 23:00'te eski ekrandan yanıt ve linkten yanıt | İkisi de kabul edilmez |
+| N9 | Başlamış etkinlikte davet, hatırlatma, yeni link; başlamış rezervasyona etkinlik açma | Hepsi reddedilir |
+| N10 | Tesis gelmedi işaretler | "Gelmedi · oynanmadı"; davetlinin aktivitesinde sayılmaz |
+| N11 | Başladı ama sonuç yok | Profilde "sonuç bekliyor" notu, sayıya girmez |
+| N12 | Tesis tamamlandı işaretler | Davetli aktivitesine "Davetli · kendi beyanı" olarak girer |
+| N13 | Hatırlatma 11 sa 59 dk sonra / 12 sa sonra | İlki engellenir, ikincisi gönderilir; metin ve kural aynı |
+
+**Regresyon (düzeltmeden sonra):** `flow.js`, `flow2.js` (82), `flow3.js` (61), `flowR1.js` (18), `flowR3.js` (32), `flowR4.js` (18), `flow4.js` (51) hepsi geçti. `flow4.js` içinde yalnız aktivite etiketi metni ("kendi beyanı") güncellendi.
+
+**Gerçek tarayıcı:** `tests/browser-qa.html` **60/60** (Chromium 159; önceki 55 kontrol + "CTO D4" grubunda 5 negatif kontrol, 390 px). Fiziksel telefon testi yapılmadı. Güncel sonuç §14.
+
+## 14. CTO D4 revizyon denetimi R5: negatif testler (`flowR6.js`)
+
+Kural: `docs/HANDOFF.md` §29a (R5-A, R5-B, R5-C). Testler düzeltmeden **önce** yazıldı ve eski kodda (commit a45cce4) çalıştırıldı. Düzeltme commit'i: `7bbd4d1`.
+
+| Durum | Sonuç |
+|---|---|
+| Düzeltmeden önce (a45cce4) | 8 geçti, **21 başarısız** |
+| Düzeltmeden sonra | **29/29 geçti** |
+
+Düzeltmeden önce başarısız olan kontroller:
+
+- R5-A başka müşterinin rezervasyonuna son onayla etkinlik açılmaz
+- R5-A ödenmemiş rezervasyona etkinlik açılmaz
+- R5-A bulunamayan rezervasyon hata vermeden reddedilir
+- R5-B pencere açıkken gruptan çıkarılan, eski grup seçimiyle etkinlik ve grup daveti oluşturamaz
+- R5-B davet eklerken ayrıldığı grubun üyelerine davet gitmez
+- R5-B reddet yalnız davetliye: aktif üye eski ekrandan reddedemez
+- R5-B ayrıl yalnız aktif üyeye: davetli ayrılamaz
+- R5-B davetliye ayrıl penceresi açılmaz
+- R5-B sahip olmayana grubu sil penceresi açılmaz
+- R5-B sahip olmayana sahiplik devri penceresi açılmaz
+- R5-B çıkarma yalnız aktif üye veya bekleyen davete: ayrılmış kişi değişmez
+- R5-B ayrılmış kişiye sahiplik devri penceresi açılmaz
+- R5-B silinmiş grupta ayrıl hata vermez
+- R5-B silinmiş grupta sil hata vermez
+- R5-B silinmiş grupta devir hata vermez
+- R5-C maç saati gelince Davet oluştur gizlenir
+- R5-C başlamış rezervasyonda davetin neden kapalı olduğu yazar
+- R5-C sonuç ekranı: başlamış rezervasyonda davet düğmesi yok
+- R5-C sonuç ekranı: başkasının rezervasyonunda davet düğmesi yok
+- R5-C sonuç ekranı: ödenmemiş rezervasyonda davet düğmesi yok
+- R5-C sonuç ekranı: etkinliği olan rezervasyonda listeye gider
+
+| # | Senaryo | Beklenen |
+|---|---|---|
+| P1 | Kaan kendi rezervasyonunda davet penceresini açar, son onay başka müşterinin rezervasyonuyla çağrılır | Etkinlik açılmaz |
+| P2 | Ödenmemiş rezervasyon / bulunamayan rezervasyon / aynı rezervasyona ikinci kez | Etkinlik açılmaz, hata vermez |
+| P3 | Padel ikilisi seçiliyken Kaan gruptan çıkarılır, sonra "Davetleri gönder" | Etkinlik ve grup daveti oluşmaz, "Seçiminiz artık güncel değil (Padel ikilisi)" |
+| P4 | Seçili grup pencere açıkken silinir | Hata yok, etkinlik açılmaz |
+| P5 | Mevcut etkinliğe davet eklerken kullanıcı gruptan ayrılmış | Yeni davet gitmez |
+| P6 | Aktif üye eski ekrandan "reddet"; davetli "ayrıl"; sahip olmayan "sil" / "devret"; ayrılmış kişiyi "çıkar" / ona "devret" | Durum değişmez, pencere açılmaz |
+| P7 | Silinmiş grupta ayrıl / sil / devret | Hata yok, pencere açılmaz |
+| P8 | Rezervasyon 18:00, demo saati 17:00 → 18:00 | 17:00'de "Davet oluştur" görünür; 18:00'de gizli, "davet kapandı" yazar |
+| P9 | Ödeme sonucu: başlamış, başkasının, ödenmemiş, etkinliği olan rezervasyon | İlk üçünde davet düğmesi yok; sonuncusunda davet listesine bağlantı |
+
+**Tarayıcı QA bekleme adımları:** CTO'nun ilk çalıştırması rol değişiminden sonraki gezinmede takılmıştı (`app-approve` bulunamadı, `#/veli`). `nav`, `click` ve `role` artık sabit süre beklemiyor: adres değişene, ekran içeriği üç ardışık yoklamada sabit kalana ve iki çizim karesi geçene kadar (en çok 3 sn) bekliyor; `click` öğe görünene kadar yokluyor; `role` rolün gerçekten değiştiğini doğruluyor.
+
+**Regresyon (düzeltmeden sonra):** `flow.js`, `flow2.js` (82), `flow3.js` (61), `flowR1.js` (18), `flowR3.js` (32), `flowR4.js` (18), `flow4.js` (51), `flowR5.js` (36) hepsi geçti.
+
+**Gerçek tarayıcı:** `tests/browser-qa.html` **63/63**, art arda iki çalıştırmada da (Chromium 159; 60 önceki + "CTO D4 R5" grubunda 3 yeni kontrol, 390 px). Fiziksel telefon testi yapılmadı.
