@@ -63,3 +63,23 @@ D2 betiği 82 kontrolün tamamını geçti; D1 betiği (50 kontrol) D2 değişik
 - `screenshots/390/` içinde antrenör (c01–c07) ve veli (p01–p11), `screenshots/360/` içinde 4 dar ekran görüntüsü, `screenshots/1440/` içinde yönetici D2 ekranları (a01–a16) ve `screenshots/1280/` içinde 1280px özet var.
 - Görüntüler yine statik çizimle (WeasyPrint) üretildi; bildirim baloncukları görüntülerden çıkarıldı.
 - Antrenör ve veli arayüzü masaüstünde 480px genişlikte ortalanır.
+
+## 6. CTO #10 revizyonu: tekrar başvuru ve kapasite (DOM betiği `flowR1.js`)
+
+DOM simülasyonu (jsdom) ile 18 kontrolün tamamı geçti. Gerçek tarayıcı doğrulaması ayrı başlıkta raporlanır.
+
+| # | Senaryo | Beklenen | Sonuç |
+|---|---|---|---|
+| R1 | B2391 "Mert Yılmaz" ve B2392 "MERT YILMAZ" (ilkinde bayrak yok) | İkisi de "Olası tekrar başvuru" rozeti alır; B2391 detayında B2392 listelenir | Geçti |
+| R2 | B2391 onay | Onay penceresi B2392'yi uyarır; tek kart açılır | Geçti |
+| R3 | B2392 açılır | "Bu sporcu için kart zaten var", Onayla kapalı, kesin eşleşme | Geçti |
+| R4 | B2392 için onay düğmesi zorla tetiklenir | Onay anında yeniden değerlendirme, ikinci kart açılmaz | Geçti |
+| R5 | B2392 → Mevcut karta bağla | Başvuru bağlandı, kart sayısı 1 | Geçti |
+| R6 | B2393 "ali koç" ↔ pasif "Ali Koç" | Kesin eşleşme, onay kapalı; bağla + yeniden aktifleştir, kart sayısı 1 | Geçti |
+| R7 | B2394 "Kerem Ozturk" ↔ aktif "Kerem Öztürk" | Olası eşleşme; "Farklı kişi, yeni kart aç" gerekçesiz ilerlemez, gerekçeyle kart açar | Geçti |
+| R8 | B2403 Ece Arslan ↔ aktif Ece Arslan | Onay kapalı | Geçti |
+| R9 | B2402 Lina (U12 dolu) | "Grup dolu" uyarısı, bekleme listesi yok, açık karar etiketi | Geçti |
+| R10 | Demo: paket sınırı dolu | "Paket aktif sporcu sınırı dolu" ve açık karar etiketi | Geçti |
+| R11 | Veli formu "ELİF yilmaz" 17.05.2016 | Kayıtlı "Elif Yılmaz" için tekrar uyarısı | Geçti |
+
+Tekrarlamak için: `node tests/flowR1.js prototype` (betik `tests/` klasöründe; jsdom gerekir).
