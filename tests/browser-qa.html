@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Olleyy prototip · gerçek tarayıcı QA</title>
+<style>
+body{margin:0;font:14px/1.4 system-ui,sans-serif;background:#f3f3f6;color:#18181b}
+header{padding:12px 16px;background:#18181b;color:#fff;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header b{font-size:16px}#sum{font-weight:800}button{font:inherit;padding:6px 12px;border-radius:8px;border:0;background:#fbc131;font-weight:800;cursor:pointer}
+main{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;padding:16px}
+table{border-collapse:collapse;width:100%;background:#fff}td,th{border-bottom:1px solid #e7e5ee;padding:5px 8px;text-align:left;vertical-align:top;font-size:13px}
+td.ok{color:#16834a;font-weight:800}td.bad{color:#c62f3a;font-weight:800}tr.grp td{background:#f1e8f5;font-weight:800}
+#stage{background:#ccc;padding:8px;overflow:auto;max-width:60vw}#stage iframe{display:block;border:0;background:#fff}
+</style></head>
+<body>
+<header><b>Gerçek tarayıcı QA</b><span>Prototip bu tarayıcının kendi motorunda, iframe içinde ve verilen görünüm alanı genişliğinde çalıştırılır.</span><span id="ua"></span><span id="sum">Çalışıyor…</span><button id="again">Yeniden çalıştır</button></header>
+<main><table><thead><tr><th>#</th><th>Kontrol</th><th>Sonuç</th><th>Ayrıntı</th></tr></thead><tbody id="out"></tbody></table><div id="stage"><iframe id="f" title="Prototip"></iframe></div></main>
+<script>
+/* Bu sayfa jsdom değil: kontroller sayfanın açıldığı gerçek tarayıcıda koşar.
+   Akışlar tests/flow2.js, flow3.js, flowR1.js ve flowR3.js betiklerinin kısaltılmış karşılığıdır. */
+(function () {
+  var out = document.getElementById("out"), F = document.getElementById("f"), n = 0, pass = 0, fail = 0;
+  document.getElementById("ua").textContent = navigator.userAgent.replace(/.*(Chrome\/[\d.]+|Firefox\/[\d.]+|Version\/[\d.]+ Safari).*/, "$1");
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  function row(cls, a, b, c) { var tr = document.createElement("tr"); if (cls) tr.className = cls; tr.innerHTML = a; out.appendChild(tr); }
+  function group(t) { row("grp", "<td colspan=4>" + t + "</td>"); }
+  function check(ok, name, detail) { n++; if (ok) pass++; else fail++; row("", "<td>" + n + "</td><td>" + name + "</td><td class=" + (ok ? "ok>GEÇTİ" : "bad>KALDI") + "</td><td>" + (detail || "") + "</td>"); }
+  var W = function () { return F.contentWindow; }, D = function () { return F.contentDocument; };
+  var S = function () { return W().OP.S; }, Y = function () { return W().OP.loy; };
+  var txt = function () { return D().getElementById("app").textContent.replace(/\s+/g, " "); };
+  function size(w, h) { F.style.width = w + "px"; F.style.height = h + "px"; }
+  function boot(w, h) { size(w, h); return new Promise(function (res) { Object.keys(localStorage).filter(function (k) { return k.indexOf("olleyy-proto") === 0; }).forEach(function (k) { localStorage.removeItem(k); }); F.onload = function () { setTimeout(res, 150); }; F.src = "../prototype/index.html?qa=" + Date.now() + "#/panel"; }); }
+  async function nav(h) { W().location.hash = h; await sleep(80); }
+  async function click(sel) { var el = typeof sel === "string" ? D().querySelector(sel) : sel; if (!el) throw new Error("bulunamadı: " + sel + " @ " + W().location.hash); el.click(); await sleep(80); }
+  function set(id, v) { var el = D().getElementById(id); if (el.type === "checkbox") el.checked = v; else el.value = v; }
+  async function role(v) { var s = D().getElementById("demo-role"); s.value = v; s.dispatchEvent(new Event("change", { bubbles: true })); await sleep(120); }
+  function overflowX() { var de = D().documentElement; return de.scrollWidth - de.clientWidth; }
+  async function run() {
+    out.innerHTML = ""; n = pass = fail = 0; document.getElementById("sum").textContent = "Çalışıyor…";
+    try {
+      /* ---------- Görünüm alanları ---------- */
+      var views = [[1440, 900], [1280, 800], [390, 844], [360, 740]];
+      for (var vi = 0; vi < views.length; vi++) {
+        var w = views[vi][0], h = views[vi][1];
+        group("Görünüm alanı " + w + "×" + h + ": yatay taşma");
+        await boot(w, h);
+        var routes = [["yonetici", ["#/panel", "#/basvurular", "#/basvurular/b2392", "#/sporcular", "#/gruplar", "#/ders-programi", "#/finans", "#/antrenorler", "#/raporlar"]], ["antrenor:c1", ["#/antrenor", "#/antrenor/yoklama/l1", "#/antrenor/program"]], ["veli:Ayşe Arslan", ["#/veli", "#/veli/odemeler", "#/veli/yoklama"]], ["tesis", ["#/tesis", "#/tesis/rezervasyonlar?tab=tumu", "#/tesis/loyalty", "#/tesis/loyalty/lp1", "#/tesis/rapor"]], ["musteri:m1", ["#/m", "#/m/tesis/f1", "#/m/avantajlar", "#/m/rezervasyonlar?tab=gecmis"]]];
+        var bad = [];
+        for (var ri = 0; ri < routes.length; ri++) { await role(routes[ri][0]); for (var j = 0; j < routes[ri][1].length; j++) { await nav(routes[ri][1][j]); var o = overflowX(); if (o > 1) bad.push(routes[ri][1][j] + " (+" + o + "px)"); } }
+        check(!bad.length, w + "px: " + routes.reduce(function (t, r) { return t + r[1].length; }, 0) + " ekranda yatay taşma yok", bad.join(", "));
+        if (w <= 390) {
+          await role("veli:Ayşe Arslan"); await nav("#/veli");
+          var sw = D().querySelector(".child-switch"), bs = sw ? sw.querySelectorAll("button") : [];
+          var reach = Array.prototype.every.call(bs, function (b) { var r = b.getBoundingClientRect(); return r.right <= w + 1 || sw.scrollWidth > sw.clientWidth; });
+          check(bs.length === 2 && reach, w + "px: veli çocuk seçicide iki çocuk da erişilebilir", bs.length + " düğme");
+          await click(bs[1]); var pressed = D().querySelectorAll('.child-switch button[aria-pressed="true"]');
+          check(pressed.length === 1 && pressed[0].textContent.indexOf("Ece") >= 0 && txt().indexOf("Ece") >= 0, w + "px: seçili çocuk işaretli ve ekran Ece'ye geçti");
+          var mn = D().querySelector(".mnav"), mr = mn.getBoundingClientRect(), shell = D().querySelector(".mshell");
+          check(Math.abs(mr.bottom - W().innerHeight) <= 1 && parseFloat(W().getComputedStyle(shell).paddingBottom) >= mr.height, w + "px: veli alt menüsü ekranın altında, içerik altında kalmıyor", "menü " + Math.round(mr.height) + "px");
+          await role("antrenor:c1"); await nav("#/antrenor/yoklama/l1"); await click('[data-act="c-att-start"][data-mode="all"]');
+          var segs = D().querySelectorAll(".seg button"), okSeg = Array.prototype.every.call(segs, function (b) { var r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= w + 1 && r.height >= 40; });
+          check(segs.length > 0 && okSeg, w + "px: antrenör yoklama düğmeleri ekranda ve en az 40px yüksek", segs.length + " düğme");
+          var foot = D().querySelector(".sticky-foot"), fr = foot.getBoundingClientRect(), nr = D().querySelector(".mnav").getBoundingClientRect();
+          W().scrollTo(0, 0); await sleep(60); fr = foot.getBoundingClientRect();
+          check(fr.bottom <= nr.top + 1 && fr.right <= w + 1, w + "px: yoklama kaydet çubuğu alt menünün üstünde ve taşmıyor");
+          await role("musteri:m1"); await nav("#/m");
+          var cn = D().querySelector(".cshell .mnav"), cr = cn.getBoundingClientRect();
+          check(W().getComputedStyle(cn).display !== "none" && Math.abs(cr.bottom - W().innerHeight) <= 1, w + "px: müşteri alt menüsü görünür ve altta");
+        } else {
+          await role("musteri:m1"); await nav("#/m");
+          check(W().getComputedStyle(D().querySelector(".cshell .mnav")).display === "none" && W().getComputedStyle(D().querySelector(".ctop .cnav")).display !== "none", w + "px: müşteri masaüstü üst menü, alt menü gizli");
+        }
+      }
+      /* ---------- Kritik A ---------- */
+      group("Kritik A akışı (1440×900)");
+      await boot(1440, 900);
+      await nav("#/basvurular/b2401"); await click('[data-act="app-approve"]'); await click('[data-act="app-approve-confirm"]');
+      var arda = W().location.hash.split("/")[2].split("?")[0];
+      await click('.alert [data-act="assign"]'); await click('[data-act="assign-confirm"]');
+      check(S().athletes.filter(function (a) { return a.id === arda; })[0].group === "g2", "Arda onaylandı ve U11'e atandı");
+      await nav("#/sporcular/" + arda + "?tab=aidat"); await click('[data-act="dues-create"]'); await click('[data-act="dues-create-ok"]');
+      await role("antrenor:c3"); await nav("#/antrenor/program"); await click('[data-act="c-new-lesson"]'); set("l-group", "g2"); set("l-day", "0"); set("l-start", "19:00"); set("l-end", "20:00"); set("l-venue", "v2"); await click('[data-act="lesson-save"]');
+      var lid = S().lessons[S().lessons.length - 1].id; await nav("#/antrenor/yoklama/" + lid); await click('[data-act="c-att-start"][data-mode="empty"]'); await click('[data-act="c-att-all"]'); await click('[data-act="c-att-set"][data-a="' + arda + '"][data-v="gelmedi"]'); await click('[data-act="c-att-save"]');
+      check(txt().indexOf("Yoklama kaydedildi") >= 0, "Antrenör ders ekledi ve yoklama kaydetti");
+      await role("veli:Nilay Kaplan"); set("inv-code", "123456"); await click('[data-act="p-invite-accept"]'); await nav("#/veli/odeme"); await click('[data-act="p-pay"][data-r="basarisiz"]');
+      check(S().finance.dues[arda].paid === 0, "Veli ödemesi başarısız: borç aynı");
+      await nav("#/veli/odeme"); await click('[data-act="p-pay"][data-r="basarili"]');
+      check(S().finance.dues[arda].paid === S().finance.dues[arda].amount, "Veli Olleyy ile ödedi: borç kapandı");
+      await role("yonetici"); await nav("#/finans"); check(txt().indexOf("Arda Kaplan") >= 0 && txt().indexOf("Başarısız") >= 0, "Yönetici finans ekranında online ödeme hareketleri");
+      /* ---------- D1 revizyonu ---------- */
+      group("CTO #10 · D1 tekrar başvuru (1440×900)");
+      await boot(1440, 900);
+      await nav("#/basvurular/b2391"); await click('[data-act="app-approve"]'); await click('[data-act="app-approve-confirm"]');
+      await nav("#/basvurular/b2392"); check(D().querySelector('[data-act="app-approve"]').disabled && txt().indexOf("Bu sporcu için kart zaten var") >= 0, "İkinci başvuru (MERT YILMAZ) onay engelli");
+      await click('[data-act="app-link"]'); await click('[data-act="app-link-confirm"]');
+      check(S().athletes.filter(function (a) { return a.birth === "2016-03-08"; }).length === 1, "Tek sporcu kartı, ikinci başvuru bağlandı");
+      await nav("#/basvurular/b2393"); check(D().querySelector('[data-act="app-approve"]').disabled && txt().indexOf("pasif") >= 0, "“ali koç” kayıtlı pasif Ali Koç ile eşleşti");
+      await nav("#/basvurular/b2394"); check(!!D().querySelector('[data-act="app-approve"][data-override]') && txt().indexOf("Türkçe harf farkı") >= 0, "“Kerem Ozturk” olası eşleşme, elle karar");
+      await nav("#/basvurular/b2402"); check(txt().indexOf("Grup dolu: U12 Basketbol") >= 0, "Dolu grup durumu ayrı uyarı");
+      /* ---------- Kritik B + D3 revizyonu ---------- */
+      group("Kritik B ve CTO #10 · D3 kuralları (1440×900)");
+      await boot(1440, 900);
+      await role("tesis"); await nav("#/tesis/rezervasyonlar?tab=bugun");
+      var kb = S().loy.bookings.filter(function (b) { return b.customer === "m1" && b.date === "2026-12-28"; })[0];
+      await click('[data-act="t-complete"][data-id="' + kb.id + '"]'); await click('[data-act="t-complete-ok"]');
+      var k1 = S().loy.coupons.filter(function (c) { return c.fromBooking === kb.id; })[0];
+      check(!!k1 && S().loy.progress.m1.lp1 === 0, "Kaan 4/5 → tamamlandı → 5/5, kupon verildi");
+      await role("musteri:m1"); await nav("#/m/tesis/f1"); await click('[data-act="m-start"]'); await click('[data-act="m-day"][data-v="2026-12-30"]'); await click('[data-act="m-slot"][data-v="22:00"]'); await click('[data-act="m-summary"]');
+      check(txt().indexOf("−₺480") >= 0 && txt().indexOf("₺1.920") >= 0, "Özet: kupon seçili, ₺2.400 − ₺480 = ₺1.920");
+      await click('[data-act="m-checkout"]'); await click('[data-act="m-pay"][data-r="basarisiz"]');
+      check(Y().coupon(k1.id).status === "aktif" && txt().indexOf("Ödeme alınamadı") >= 0, "Ödeme başarısız: kupon geri yüklendi");
+      await click('[data-act="m-retry"]'); await click('[data-act="m-checkout"]'); await click('[data-act="m-pay"][data-r="basarili"]');
+      var nb = S().loy.bookings[S().loy.bookings.length - 1];
+      check(nb.discount === 480 && Y().coupon(k1.id).status === "kullanildi", "Ödeme başarılı: kupon kullanıldı");
+      await nav("#/m/rezervasyonlar"); await click('[data-act="m-cancel"][data-id="' + nb.id + '"]'); await click('[data-act="m-cancel-ok"]');
+      check(Y().coupon(k1.id).status === "aktif", "İptal: kupon geri yüklendi, damga yok");
+      await role("tesis"); await nav("#/tesis/rezervasyonlar?tab=bugun"); await click('[data-act="t-refund"][data-id="' + kb.id + '"]'); await click('[data-act="t-refund-ok"]');
+      check(Y().coupon(k1.id).status === "geri" && S().loy.progress.m1.lp1 === 4, "İade: kazanılan kupon geri alındı, 4/5");
+      var lp2 = Y().prog("lp2"); lp2.status = "aktif"; lp2.budget = 9000;
+      check(/Gün\/saat/.test(Y().earnCheck({ facility: "f1", field: "p1", date: "2026-12-29", start: "20:00" }, lp2, true) || "") && !Y().earnCheck({ facility: "f1", field: "p1", date: "2026-12-29", start: "15:00" }, lp2, true), "Gün/saat koşulu: 20:00 dışında, 15:00 içinde");
+      var lp1 = Y().prog("lp1"), st0 = lp1.start; lp1.start = "2027-01-01";
+      check(/başlıyor/.test(Y().earnCheck({ facility: "f1", field: "h1", date: "2026-12-28", start: "20:00" }, lp1, true) || ""), "Tarih koşulu: başlamamış program damga vermez"); lp1.start = st0;
+      var k93 = Y().coupon("k93");
+      check(/Aralık 2026/.test(Y().couponCheck(k93, { facility: "f1", field: "h1", date: "2026-12-29", slot: "22:00" }).why || "") && Y().couponCheck(k93, { facility: "f1", field: "h1", date: "2027-01-02", slot: "22:00" }).ok, "Aylık sınır rezervasyon ayına göre (Can)");
+    } catch (e) { check(false, "Betik hatası", String(e && e.message || e)); }
+    document.getElementById("sum").textContent = "SONUÇ: " + pass + "/" + n + " geçti" + (fail ? " · " + fail + " kaldı" : "");
+    document.title = "QA " + pass + "/" + n;
+  }
+  document.getElementById("again").onclick = run;
+  run();
+})();
+</script></body></html>
