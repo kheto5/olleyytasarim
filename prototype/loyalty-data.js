@@ -206,7 +206,7 @@
         issued.status = "geri";
         var tIss = (issued.terms && issued.terms.threshold) || p.threshold, after = progOf(b.customer, p.id), carry = (tIss - 1) + after;
         ver = (issued.terms && issued.terms.version) || ver;
-        msg = "Rezervasyon iade edildi; sürüm " + ver + " şartlarıyla kazanılan kupon geri alındı. Geçerli damga: o döngüden " + (tIss - 1) + (after ? " + kupondan sonra " + after : "") + " = " + carry;
+        msg = "Rezervasyon iade edildi; sürüm " + ver + " şartlarıyla kazanılan kupon geri alındı. Geçerli damga: o döngüden " + (tIss - 1) + (after ? " + kupondan sonra " + after + " = " + carry : "");
         if (carry >= p.threshold && p.type === "damga") {
           if (p.status === "aktif") { reissue = true; re = reissueSource(b.customer, p, bid); carry -= p.threshold; msg += "; güncel eşik (" + p.threshold + ") dolu olduğu için kupon son geçerli rezervasyona yeniden verildi"; }
           else msg += "; güncel eşik dolu ama program aktif değil, ödül verilmedi (açık karar)";
