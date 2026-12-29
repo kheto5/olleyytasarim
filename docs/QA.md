@@ -178,7 +178,7 @@ DOM betiği `tests/flow4.js`: 51/51. Gerçek tarayıcıda `tests/browser-qa.html
 |---|---|---|
 | S1 | Kaan → Gruplar | 2 grup, düzenlediği ve davet edildiği etkinlikler |
 | S2 | "Bu akşam 20:00 maç" | 2 katılıyor · 1 katılmıyor · 2 yanıt bekleniyor; görünürlük "Yalnız davet edilenler" |
-| S3 | Yanıt vermeyenlere hatırlat, sonra tekrar | İlki kaydedilir, ikincisi aynı gün engellenir |
+| S3 | Yanıt vermeyenlere hatırlat, sonra tekrar | İlki kaydedilir, ikincisi 12 saat dolmadan engellenir (§13) |
 | S4 | Yeni rezervasyon → sonuç → Arkadaşlarını davet et → adı boş bırak | Kayıt yok, alan hatası |
 | S5 | Grubu seç → Davetleri gönder | Yalnız aktif üyeler (3), daveti bekleyen grup üyesi yok; link açık |
 | S6 | Kişi davet et | Zaten davetli olanlar seçilemez; yeni kişi eklenir; biri çıkarılır |
@@ -193,3 +193,56 @@ DOM betiği `tests/flow4.js`: 51/51. Gerçek tarayıcıda `tests/browser-qa.html
 | S15 | Grup → Bu grupla tekrar rezervasyon → öde | Aynı saha/saat önerilir; sonuçta "grubunu davet et"; davet otomatik gitmez |
 | S16 | Sahipliği devret → gruptan ayrıl | Yeni sahip Can; Kaan üye olur, ayrılır, gruba erişemez |
 | S17 | Kaynak tarama | `social.js` içinde kapsam dışı özellik metni yok |
+
+## 13. CTO D4 kabul denetimi: negatif testler (`flowR5.js`)
+
+Kural: `docs/HANDOFF.md` §29a. Testler düzeltmeden **önce** yazıldı ve eski kodda çalıştırıldı.
+
+| Durum | Sonuç |
+|---|---|
+| Düzeltmeden önce (commit 1e64ada) | 15 geçti, **21 başarısız** |
+| Düzeltmeden sonra | **36/36 geçti** |
+
+Düzeltmeden önce başarısız olan kontroller:
+
+- R1 reddeden: eski grup rotası üye listesini göstermez
+- R1 reddeden: grupla tekrar rezervasyon çalışmaz
+- R1 çıkarılan: grup linkini kapatamaz
+- R1 çıkarılan: üye davet penceresi açılmaz
+- R1 ayrılan: grupla tekrar rezervasyon çalışmaz
+- R2 çıkarılan: eski linkle otomatik dönüş yok, sahipten yeniden davet gerekir
+- R2 29→30: ayrılan kişi linkten katılabilir
+- R2 29→30: yer açılınca katılım kabul edilir
+- R2 30 doluyken yeni davet gönderilmez
+- R3 20:00 (tam saat): yanıt kapalı, durum "başladı"
+- R3 23:00: eski ekrandan yanıt kabul edilmez
+- R3 23:00: linkten yanıt kabul edilmez
+- R3 başladıktan sonra yeni davet açılmaz
+- R3 başladıktan sonra hatırlatma yok
+- R3 başladıktan sonra yeni link yok
+- R3 başlamış rezervasyona geç etkinlik açılmaz
+- R3 gelmedi: "Oynandı" değil, gelmedi gösterilir
+- R3 gelmedi: davetlinin aktivitesinde sayılmaz
+- R3 sonuç bekleyen: profilde ayrıca belirtilir
+- R3 tamamlanan: aktiviteye öz-beyan olarak girer
+- R3 hatırlatma: 12 saat sonra izin verilir (metinle aynı kural)
+
+| # | Senaryo | Beklenen |
+|---|---|---|
+| N1 | Ece Padel ikilisi davetini reddeder, eski grup rotasını açar | "Erişiminiz yok", üye listesi ve kişi bağlantısı yok; grup linki önizlemesi de üye listesi göstermez |
+| N2 | Reddeden/ayrılan eski ekrandan "Bu grupla tekrar rezervasyon" | Taslak oluşmaz |
+| N3 | Çıkarılan üye eski ekrandan link kapat / üye davet et | Link açık kalır, pencere açılmaz; grubun geçmiş etkinliği görünmez |
+| N4 | Çıkarılan üye eski grup linkini açar | "Linkle katılamazsınız, sahibin yeniden davet etmesi gerekir"; doğrudan eylem de reddedilir |
+| N5 | 30 aktif üyeli grupta davetli kabul eder / linkle katılır / sahip yeni davet gönderir | Üçü de reddedilir; aktif üye 30 kalır |
+| N6 | 29 üyeye bir ayrılan kişi linkle döner | Kabul edilir (30) |
+| N7 | Demo saati 20:00, 20:00 maçı | Yanıt düğmesi yok, "Başladı · sonuç bekleniyor" |
+| N8 | 23:00'te eski ekrandan yanıt ve linkten yanıt | İkisi de kabul edilmez |
+| N9 | Başlamış etkinlikte davet, hatırlatma, yeni link; başlamış rezervasyona etkinlik açma | Hepsi reddedilir |
+| N10 | Tesis gelmedi işaretler | "Gelmedi · oynanmadı"; davetlinin aktivitesinde sayılmaz |
+| N11 | Başladı ama sonuç yok | Profilde "sonuç bekliyor" notu, sayıya girmez |
+| N12 | Tesis tamamlandı işaretler | Davetli aktivitesine "Davetli · kendi beyanı" olarak girer |
+| N13 | Hatırlatma 11 sa 59 dk sonra / 12 sa sonra | İlki engellenir, ikincisi gönderilir; metin ve kural aynı |
+
+**Regresyon (düzeltmeden sonra):** `flow.js`, `flow2.js` (82), `flow3.js` (61), `flowR1.js` (18), `flowR3.js` (32), `flowR4.js` (18), `flow4.js` (51) hepsi geçti. `flow4.js` içinde yalnız aktivite etiketi metni ("kendi beyanı") güncellendi.
+
+**Gerçek tarayıcı:** `tests/browser-qa.html` **60/60** (Chromium 159; önceki 55 kontrol + "CTO D4" grubunda 5 negatif kontrol, 390 px). Fiziksel telefon testi yapılmadı.

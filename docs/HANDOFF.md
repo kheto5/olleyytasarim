@@ -289,7 +289,13 @@ Kod: `prototype/social.js` (veri, ekranlar, eylemler). Müşteri ekranlarına `l
 - Etkinlik **her zaman kullanıcının kendi, ödenmiş Olleyy rezervasyonuna** bağlıdır. Rezervasyonsuz etkinlik yoktur.
 - Rezervasyon ve ödeme rezervasyonu yapan kişiye aittir. Davetlilerden Olleyy üzerinden ücret alınmaz; kişi başı bedel, ödeme bölüşme yok.
 - Olleyy oyuncu toplamaz, katılım sayısına göre hiçbir şeyi onaylamaz veya iptal etmez. Davet yalnız haber verme ve yanıt toplama aracıdır.
-- Etkinliğin durumu rezervasyondan türetilir: rezervasyon iptal/iade → etkinlik kapanır; tamamlandı veya tarihi geçti → "Oynandı"; tarih/saat/saha değişti → davetlilere değişiklik bilgisi.
+- Etkinliğin durumu rezervasyondan türetilir (CTO D4 kabul denetimi, §29a):
+  - iptal/iade → **Rezervasyon iptal edildi / iade edildi**, etkinlik kapanır;
+  - onaylı ve başlangıç (rezervasyon tarihi + saati) gelmedi → **Yaklaşıyor**;
+  - onaylı ve başlangıç geldi → **Başladı · sonuç bekleniyor** (tarih geçse bile "Oynandı" denmez);
+  - tesis tamamlandı işaretledi → **Oynandı**;
+  - tesis gelmedi işaretledi → **Gelmedi · oynanmadı**;
+  - tarih/saat/saha değişti → davetlilere değişiklik bilgisi.
 - Çocuk hesabı, spor okulu sporcusu veya veli bilgisi bu alana hiçbir zaman girmez. Tesis davetli listesini görmez (yalnız rezervasyon sahibini görür).
 
 ## 24. Davet ve etkinlik (LOY-09)
@@ -303,7 +309,7 @@ Kod: `prototype/social.js` (veri, ekranlar, eylemler). Müşteri ekranlarına `l
 
 - **Oluşturma:** ad zorunlu (1–60), not isteğe bağlı (140). Davet edilecekler: grup(lar) (yalnız **aktif** üyeler; daveti bekleyen grup üyeleri dahil edilmez) ve/veya tanıdık kişiler. Davet linki isteğe bağlı. Hiç kimse seçilmez ve link kapalıysa kaydedilmez.
 - **Tanıdık kişi:** ortak aktif grup üyesi veya daha önce aynı etkinlikte bulunduğu kişi. Rehber, telefon numarası veya arama yok.
-- **Durumlar:** Yanıt bekleniyor / Katılıyor / Katılmıyor / Çıkarıldı. Davetli yanıtını maç başlayana kadar değiştirir. Düzenleyen her zaman "Katılıyor" sayılır.
+- **Durumlar:** Yanıt bekleniyor / Katılıyor / Katılmıyor / Çıkarıldı. Davetli yanıtını maç başlayana kadar değiştirir; başlangıç anında (ör. 20:00 maçında tam 20:00) yanıt, davet, link ve hatırlatma kapanır. Düzenleyen her zaman "Katılıyor" sayılır.
 - **Düzenleyen araçları:** kişi/grup ekle (zaten davetli olanlar seçilemez), davetten çıkar, yanıt vermeyenlere hatırlat (en sık 12 saatte bir, örnek), davet linkini kopyala/kapat/yenile. Linki kapatmak eski linki geçersiz yapar.
 - **Görünürlük:** etkinlik yalnız davet edilenlere görünür; yanıtlar düzenleyene ve davetlilere görünür. Herkese açık etkinlik yok.
 - **Hata/kenar durumları:** geçmiş veya iptal rezervasyona davet oluşturulamaz; aynı rezervasyona ikinci etkinlik açılmaz (mevcut olana gider); bulunamayan link, kapatılmış link, iptal edilmiş veya geçmiş etkinlik, kendi etkinliği, zaten davetli, çıkarılmış kişi için ayrı ekranlar.
@@ -314,9 +320,9 @@ Kod: `prototype/social.js` (veri, ekranlar, eylemler). Müşteri ekranlarına `l
 - **Yollar:** `#/m/gruplar` (bekleyen davetler, gruplarım, düzenlediğim ve davet edildiğim etkinlikler), `#/m/grup/:id`.
 - **Oluşturma:** ad 3–40 karakter, aynı sahibin gruplarında büyük/küçük harf (Türkçe) farkı gözetmeden tekil; spor: Halı saha / Padel / Karışık. Eklenen kişiler **davet alır ve kabul edene kadar üye sayılmaz**.
 - **Roller:** sahip (bir tane) ve üye. Sahip üye davet eder, çıkarır, daveti geri alır, sahipliği devreder, grup linkini kapatır/yeniler, grubu siler. Sahip gruptan ayrılamaz; önce devretmeli veya silmeli. Üye gruptan ayrılır.
-- **Grup linki:** linki açan kişi onay vererek katılır; sınır (30, örnek) doluysa katılamaz.
+- **Grup linki:** linki açan kişi onay vererek katılır. Sınır (30, örnek) katılma anında yeniden kontrol edilir; doluysa katılamaz. Gruptan **çıkarılan** kişi eski veya yeni linkle geri dönemez, sahibin yeniden davet etmesi gerekir. **Ayrılan** veya daveti **reddeden** kişi geçerli linkle yeniden katılabilir.
 - **Silme:** üyeler gruptan çıkar; rezervasyonlar ve mevcut etkinlik davetleri etkilenmez.
-- **Erişim:** grup yalnız aktif üyelerine görünür; davetli kişi yalnız katıl/reddet ekranını görür.
+- **Erişim:** grup yalnız aktif üyelerine görünür; davetli kişi yalnız katıl/reddet ekranını görür (üye listesi ve kişi bağlantısı yok). Reddeden, ayrılan, çıkarılan ve yabancı "erişiminiz yok" görür; eski rota veya eski ekrandan yapılan işlem (tekrar rezervasyon, üye davet, link kapat/yenile, sahiplik) sunucu tarafında da reddedilir. Grup linki önizlemesi üye listesi göstermez.
 
 ## 26. Grupla tekrar rezervasyon (LOY-10, LOY-08 ile bağlantılı)
 
@@ -330,7 +336,7 @@ Profil (`#/m/profil`) → Bildirim tercihleri: davet geldiğinde; rezervasyon de
 ## 28. Aktivite geçmişi ve görünürlük (LOY-12)
 
 - **Doğrulanmış aktivite:** kullanıcının kendi, Olleyy ile ödenmiş ve tesisin tamamladığı rezervasyonları ("Doğrulandı · kendi rezervasyonu").
-- **Davetli katılım:** başkasının rezervasyonunda "Katılıyorum" demiş ve oynanmış etkinlikler; kendi beyanıdır ("Davetli · kendi yanıtı"), doğrulanmış sayılmaz.
+- **Davetli katılım:** başkasının rezervasyonunda "Katılıyorum" demiş ve **tesisin tamamlandı işaretlediği** etkinlikler; kendi beyanıdır ("Davetli · kendi beyanı"), doğrulanmış sayılmaz. Gelmedi, iptal ve iade edilen rezervasyonlar hiç sayılmaz; başlamış ama sonucu gelmemiş oyunlar "sonuç bekliyor" olarak ayrıca belirtilir.
 - **Görünürlük:** "Yalnız ben" (varsayılan) veya "Ortak gruplarımdaki kişiler". İkincisinde ortak gruptakiler yalnız özet görür (tamamlanan rezervasyon sayısı, sporlar, davetli katılım sayısı); tesis adı, saat ve ödeme bilgisi görünmez. Herkese açık profil ve kişi arama yok.
 - Başka kişinin profili (`#/m/kisi/:id`) yalnız tanıdık kişiler için açılır; ad her zaman görünür, aktivite o kişinin tercihine göre.
 
@@ -344,3 +350,16 @@ Profil (`#/m/profil`) → Bildirim tercihleri: davet geldiğinde; rezervasyon de
 35. Aktivite görünürlüğünde "herkese açık" seçeneği olacak mı (ve LOY-13 ile ilişkisi).
 36. Davet bildirimi kanalı: davetlinin tercihi mi, düzenleyenin seçimi mi? (Prototip: davetlinin tercihi.)
 37. Grup silindiğinde geçmiş etkinliklerde grup adı gösterilsin mi? (Prototip: "Silinmiş grup".)
+38. Gruptan çıkarılan kişinin yeniden davet edilmesi: sahip istediği zaman yeniden davet edebilir mi, bekleme süresi veya çıkarılana bildirim olacak mı? (Prototip: sahip yeniden davet edebilir; çıkarılan linkle dönemez.)
+39. Tesis sonuç işaretlemezse "Başladı · sonuç bekleniyor" ne kadar sürer, otomatik "Oynandı" olur mu? (Prototip: tesis işaretleyene kadar bekler, aktiviteye sayılmaz.)
+40. Hatırlatma 12 saat kuralı etkinlik başına mı, davetli başına mı? (Prototip: etkinlik başına, son hatırlatmanın zaman damgasından itibaren 12 saat.)
+
+## 29a. CTO D4 kabul denetimi düzeltmeleri (PR #11)
+
+| # | Sorun | Kural |
+|---|---|---|
+| R1 | Daveti reddeden eski grup rotasından üye listesini görüyordu; çıkarılan/ayrılan eski ekrandan işlem yapabiliyordu | Grup içeriği yalnız aktif üyeye; davetliye sınırlı davet özeti. Tüm grup eylemleri rol/üyelik kontrolü yapar |
+| R2 | Kapasite katılma anında kontrol edilmiyordu; çıkarılan linkle sessizce geri dönüyordu | Katılma ve davet anında 30 sınırı; çıkarılan için yeniden davet şartı |
+| R3 | Durum yalnız tarihe bakıyordu; gelmedi "Oynandı" görünüyordu; hatırlatma "aynı gün" ile kısıtlanıyordu | Tarih + saat; Başladı/Oynandı/Gelmedi ayrımı; aktivite yalnız tamamlanan; hatırlatma 12 saat zaman damgasıyla |
+
+Prototipte saat **demo saati** ile sürülür (`d.soc.demoNow`, varsayılan 28 Ara 16:00); etkinlik sayfasındaki "Demo saati" seçicisi başlamadan 1 dk önce, başlangıç anı ve maçtan sonra durumlarını gösterir. Üründe sunucu saati kullanılır.
