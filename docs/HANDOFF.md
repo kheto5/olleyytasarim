@@ -175,7 +175,7 @@ Loyalty yalnız **rezervasyon tesisi** paneline eklenir. Spor okulu (kulüp) pan
 - **Tesis yöneticisi (Tolga Er)** · Demo Arena Spor Tesisleri: Halı Saha 1 (kapalı), Halı Saha 2 (açık), Padel Kort 1. İkinci ve üçüncü tesis (Demo Kuzey Halı Saha, Demo Sahil Padel) yalnız "yanlış tesis" durumunu göstermek içindir ve programı yoktur.
 - **Müşteri Kaan Yılmaz:** 4/5 damga, Kasım'da süresi dolmuş bir kupon, bugün 20:00 onaylı rezervasyon (kritik B akışının başlangıcı), bir iptal ve bir padel rezervasyonu.
 - **Müşteri Can Ural:** Bu ay 2 ödül kullandı (aylık sınır dolu), aktif bir kuponu var; geçmişinde bir gelmedi (no-show) ve iade ile geri alınan bir damga var.
-- Programlar: **lp1** "5. maç bizden %20" (aktif, sürüm 2), **lp2** "Gündüz padel kuponu" (bütçe doldu), **lp3** "Yaz akşam kampanyası" (sona erdi).
+- Programlar: **lp1** "5 tamamlanan rezervasyonda sonraki rezervasyona %20 indirim" (aktif, sürüm 2; program adı şartı açıkça söyler, "bedava maç" izlenimi vermez), **lp2** "Gündüz padel kuponu" (bütçe doldu), **lp3** "Yaz akşam kampanyası" (sona erdi).
 - Rol geçişi demo çubuğundan yapılır; tüm roller aynı veri setini kullanır.
 
 ## 16. Örnek değerler: tek yerde
@@ -184,10 +184,20 @@ Eşik (5), ödül (%20, en fazla ₺600), kupon süresi (30 gün), aylık kullan
 
 ## 17. Kazanım kuralı (LOY-01)
 
-- Damga **yalnız** şu koşullar birlikte sağlanınca verilir: rezervasyon programın tesisinde ve kapsamındaki sahada, ödeme **Olleyy ile online** yapılmış ve doğrulanmış, tesis rezervasyonu **Tamamlandı** olarak işaretlemiş, program **aktif**.
+- Damga **yalnız** şu koşullar birlikte sağlanınca verilir (kontrol sırası; ilk sağlanmayan koşul neden olarak gösterilir):
+  1. Program **aktif** (duraklatılmış, bütçesi dolmuş, sona ermiş veya taslak değil)
+  2. Rezervasyon programın tesisinde
+  3. **Rezervasyon tarihi** program başlangıcı ile bitişi arasında (iki uç dahil)
+  4. Saha programın kapsamında
+  5. **Gün ve saat:** rezervasyonun günü programın günlerinden biri, başlangıcı programın başlangıç saatinden önce değil, bitişi bitiş saatinden sonra değil (örnek: hafta içi 10:00–16:00 programında 15:00–16:00 sayılır, 16:00–17:00 sayılmaz). Başlangıç saati bitişten büyükse aralık gece yarısını aşar (22:00–02:00).
+  6. Ödeme **Olleyy ile online** yapılmış ve doğrulanmış
+  7. Tesis rezervasyonu **Tamamlandı** olarak işaretlemiş
+- Gün/saat koşulu serbest metin değil, yapılandırılmış alandır (günler + başlangıç/bitiş saati). Ekranlardaki metin bu alandan üretilir; simülasyon aynı alanı kontrol eder.
+- Aynı tesiste birden fazla aktif program varsa her biri ayrı değerlendirilir; damga ve kupon kendi programına yazılır (ör. padel gündüz kuponu halı saha ilerlemesini etkilemez).
+- Müsaitlik ve özet ekranı aynı kuralı "önizleme" olarak çalıştırır ve damga verilmeyecekse nedenini yazar.
 - **Tamamlandı** işareti tesis tarafındadır (prototipte Rezervasyonlar ekranı; müşteri tarafında yalnız demo amaçlı "Demo: maç oynandı" düğmesi vardır, üründe yoktur).
 - Aynı rezervasyon bir kez sayılır (tekilleştirme). Tekrar işaretleme yeni damga üretmez.
-- Eşiğe ulaşınca kupon verilir, ilerleme 0'dan başlar. Kupon, verildiği kural sürümünü taşır.
+- Eşiğe ulaşınca kupon verilir, ilerleme 0'dan başlar. Kupon, verildiği sürümün **tam şartlarını** taşır: sahalar, gün/saat, ödül, üst sınır, aylık sınır, süre.
 - **Sayılmayanlar:** iptal, gelmedi (no-show), iade edilen rezervasyon, online ödemesi doğrulanmayan rezervasyon, kapsam dışı saha (ör. padel). Bunlar geçmişte "Damga yok" satırıyla ve nedeniyle görünür.
 
 ## 18. İptal, gelmedi, iade ve geri alma (LOY-06, LOY-03)
@@ -206,7 +216,10 @@ Eşik (5), ödül (%20, en fazla ₺600), kupon süresi (30 gün), aylık kullan
 ## 19. Checkout'ta avantaj seçimi (LOY-05, LOY-04)
 
 - Rezervasyon özetinde müşterinin kuponları **kullanılabilir** ve **kullanılamayan** diye ayrılır. Kullanılabilir ilk kupon önceden seçilidir; müşteri "Avantaj kullanmadan devam et" diyebilir, kupon saklanır.
-- Kullanılamama nedenleri (öncelik sırasıyla): kullanıldı, geri alındı, **süresi doldu**, başka rezervasyona ayrıldı, **yanlış tesis**, **kapsam dışı saha**, program duraklatıldı veya **bütçe doldu**, **aylık sınır doldu** (sonraki ayın tarihi için kullanılabilir), bütçe bu indirime yetmiyor.
+- Kupon kontrolü programın **bugünkü** kuralına değil, kuponun **verildiği sürümün** şartlarına bakar.
+- Kullanılamama nedenleri (öncelik sırasıyla): kullanıldı, geri alındı, **süresi doldu** (rezervasyon tarihi son kullanım tarihinden sonra), başka rezervasyona ayrıldı, **yanlış tesis**, **kapsam dışı saha**, **gün/saat dışında**, **aylık sınır doldu**.
+- **Aylık sınır** rezervasyonun **tarihinin ayına** göre sayılır (bugünün ayına göre değil). Sayım kayıtlardan yapılır: kuponla ödenmiş ve iptal/iade/gelmedi olmamış rezervasyonlar. İptal, iade ve gelmedi o ayın hakkını geri verir. Sınır tüm programların kuponları için birlikte sayılır (açık karar, §22 madde 23).
+- Program duraklatılmış, sona ermiş veya bütçesi dolmuş olsa da **verilmiş kupon silinmez**; müşteriye "verilmiş kuponunuz geçerli" notu gösterilir. Bu, bütçenin aşılabileceği anlamına gelir; açık karar (§22 madde 24).
 - İndirim: yüzde × saha ücreti, üst sınırla kesilir (örnek: ₺2.400 × %20 = ₺480).
 - "Olleyy ile online öde" adımına geçince kupon **ayrılır**. Ödeme başarılı → **kullanıldı**, tesis bütçesinden düşer, aylık sayaç artar. Ödeme başarısız veya vazgeç → kupon **geri yüklenir**, rezervasyon oluşmaz, saat tutulmaz.
 - Ödeme ekranı kart bilgisi istemez. **Tesiste ödeme seçeneği yoktur.** Cüzdan, bakiye, para çekme veya transfer yoktur; yeni komisyon veya ücret kalemi yoktur.
@@ -216,7 +229,8 @@ Eşik (5), ödül (%20, en fazla ₺600), kupon süresi (30 gün), aylık kullan
 
 - **Program alanları:** ad, ödül tipi (ziyaret/damga kartı veya tek kupon), eşik, indirim türü ve değeri, üst sınır, kupon süresi, geçerli sahalar (en az biri zorunlu), geçerli gün/saat, aylık kullanım sınırı, bütçe, sponsor, başlangıç ve bitiş (bitiş başlangıçtan sonra).
 - **Durumlar:** Taslak → Aktif ⇄ Duraklatıldı → Sona erdi. Bütçe dolunca durum **Bütçe doldu** olur ve yeni damga/ödül verilmez; bütçe artırılınca yeniden aktif olur. Sona eren program yeniden başlatılamaz, kopyası oluşturulabilir.
-- **Kural değişikliği:** her kayıt yeni sürüm üretir. Verilmiş kuponlar verildiği sürümün koşullarıyla geçerli kalır; başlamış ilerleme korunur ve yeni eşiğe göre sayılır. Müşteriye değişiklik notu gösterilir (metin açık karar).
+- **Kural değişikliği:** her kayıt yeni sürüm üretir ve sürümün tam şart kopyası saklanır. Yeni sürüm yalnız **yeni kazanımları** etkiler. Verilmiş kuponlar verildiği sürümün şartlarıyla geçerli kalır (örnek: kapsam h1+h2'den yalnız h2'ye daraltılınca, eski kupon h1'de kullanılabilir; yeni kupon yalnız h2'de). Başlamış ilerleme korunur ve yeni eşiğe göre sayılır. Program detayında her sürümün şartları ve o sürümle geçerli aktif kupon sayısı görünür; müşteri kuponda "sürüm N şartları" notunu görür.
+- **Bütçe:** kullanılan indirim tutarı bütçeden düşer, iptal/iade/gelmedi ile geri eklenir; başarısız veya vazgeçilen ödeme bütçeyi değiştirmez. Harcama bütçeye ulaşınca program "Bütçe doldu" olur. Program ekranı ayrıca kullanılmamış kuponların en fazla tutarını gösterir.
 - Duraklatma ve sonlandırma onay penceresi ister ve sonuçlarını açıkça söyler.
 - **Sponsor:** Bu dilimde indirimi tesis karşılar. Olleyy sponsorluğu ayrı ticari karardır.
 - **Rapor:** aylık rezervasyon, tamamlanan, damga, ödül, kullanım, gelmedi/iptal-iade, toplam indirim; program bütçeleri; türe göre süzülebilen salt okunur hareket geçmişi. CSV yalnız tasarım.
@@ -233,6 +247,8 @@ Eşik (5), ödül (%20, en fazla ₺600), kupon süresi (30 gün), aylık kullan
 
 ## 22. D3 açık kararları
 
+(CTO #10 revizyonu ile 23–26 eklendi.)
+
 15. Gerçek eşik, oran, üst sınır, süre, aylık sınır ve bütçe değerleri (ürün sahibinin fiyat çalışması).
 16. İade edilen rezervasyonla kazanılmış ve **kullanılmış** kupon: geri alınmaz mı, sonraki ödülden mi düşülür?
 17. Kampanya indirimi ile sadakat kuponu aynı rezervasyonda birleşebilir mi?
@@ -241,3 +257,7 @@ Eşik (5), ödül (%20, en fazla ₺600), kupon süresi (30 gün), aylık kullan
 20. Bütçe azaldığında (ör. %80) tesise uyarı gönderilmesi.
 21. Kuponun yalnız bir sahada mı yoksa tesisin tüm sahalarında mı geçerli olacağının varsayılanı.
 22. "Tamamlandı" işaretinin elle mi, rezervasyon bitişinden belirli süre sonra otomatik mi olacağı.
+23. Aylık kullanım sınırı programa göre mi, kullanıcının tüm kuponları için mi sayılır? (Prototip: tümü birlikte.)
+24. Bütçe dolunca veya program duraklatılınca/sona erince verilmiş kuponlar kullanılabilir mi? (Prototip: evet, bütçe aşılabilir; hak sessizce silinmez.)
+25. Kupon bir sonraki sürümde tamamen kaldırılan bir sahada kullanılabilir mi? (Prototip: verildiği sürüme göre evet.)
+26. Gece yarısını aşan rezervasyonun (23:30–00:30) hangi günün kuralına sayılacağı.

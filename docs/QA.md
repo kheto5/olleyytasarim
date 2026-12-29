@@ -106,3 +106,30 @@ DOM simülasyonu (jsdom) ile 18 kontrolün tamamı geçti. Gerçek tarayıcı do
 | R11 | Veli formu "ELİF yilmaz" 17.05.2016 | Kayıtlı "Elif Yılmaz" için tekrar uyarısı | Geçti |
 
 Tekrarlamak için: `node tests/flowR1.js prototype` (betik `tests/` klasöründe; jsdom gerekir).
+
+## 9. CTO #10 revizyonu (D3): sadakat kuralları (DOM betiği `flowR3.js`)
+
+DOM simülasyonu (jsdom) ile 32 kontrolün tamamı geçti; D3 akış betiği (`flow3.js`, 61) de geçiyor. Gerçek tarayıcı sonuçları ayrı başlıktadır.
+
+| # | Senaryo | Beklenen | Sonuç |
+|---|---|---|---|
+| T1 | Program 1 Ocak'ta başlıyor, 28 Aralık rezervasyonu tamamlandı | Damga yok, neden "başlıyor" | Geçti |
+| T2 | Başlangıç ve bitiş günü rezervasyonu | Damga var (iki uç dahil) | Geçti |
+| T3 | Bitişten sonraki rezervasyon | Damga yok, neden "sona erdi" | Geçti |
+| G1 | Hafta içi 10:00–16:00 padel programı, 20:00 rezervasyon | Damga yok, neden gün/saat | Geçti |
+| G2 | 16:00–17:00 (sınırı aşar), Cumartesi 11:00 | Damga yok | Geçti |
+| G3 | Salı 15:00 | Damga ve ₺150 kupon; kupon 10:00–16:00 şartını taşır | Geçti |
+| G4 | Padel kuponu 20:00'de / 12:00'de | 20:00 red ("Kupon yalnız Hafta içi 10:00–16:00"), 12:00 kabul | Geçti |
+| G5 | Gece aralığı 22:00–02:00 | 23:00 içinde, 20:00 dışında | Geçti |
+| G6 | Müsaitlik ve özet ekranı | Saat seçilince ve özette neden yazılı | Geçti |
+| M1 | Padel rezervasyonu halı saha programını etkilemez | Çoklu program ayrımı | Geçti |
+| V1 | Kaan 5/5 → kupon sürüm 2 (h1, h2) → program yalnız h2'ye daraltılır (sürüm 3) | Eski kupon h1'de geçerli, "sürüm 2" notu; h1 yeni damga vermez; sürüm 3 kuponu h1'de red | Geçti |
+| A1 | Can: Aralık'ta 2 kullanım | 29 Aralık red, 2 Ocak kabul | Geçti |
+| A2 | Can: Ocak 2027'de 2 kullanım | 2 Ocak red ("Ocak 2027 için 2 ödül") | Geçti |
+| A3 | Ocak kullanımlarından biri iptal | Ocak hakkı ve kupon geri gelir | Geçti |
+| P1 | Ödeme başarısız / vazgeç | Rezervasyon yok, kupon geri, bütçe aynı | Geçti |
+| P2 | Ödeme başarılı → tamamlandı → iade | Bütçe +indirim, ay sayacı +1; iadede ikisi de geri, kupon aktif | Geçti |
+| B1 | Program bütçesi doldu | Verilmiş kupon kullanılabilir, notla (açık karar) | Geçti |
+| N1 | Program adı | "5 tamamlanan rezervasyonda sonraki rezervasyona %20 indirim" | Geçti |
+
+Tekrarlamak için: `node tests/flowR3.js prototype`.

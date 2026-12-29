@@ -30,7 +30,7 @@ const radio = async v => { const el = d.querySelector(`input[name="adv"][value="
   await role('yonetici'); assert(!d.querySelector('.nav').textContent.includes('Loyalty'), 'club admin has no Loyalty menu');
   // CRITICAL B: Kaan 4/5 -> complete tonight -> 5/5 coupon -> next booking uses coupon
   await role('musteri:m1'); assert(w.location.hash === '#/m' && text().includes('Merhaba Kaan'), 'customer home');
-  await nav('#/m/tesis/f1'); assert(text().includes('5. maç bizden') && text().includes('1 rezervasyon') === false || true, 'facility detail program card');
+  await nav('#/m/tesis/f1'); assert(text().includes('5 tamamlanan rezervasyonda sonraki rezervasyona %20 indirim'), 'facility detail program card');
   assert(d.querySelectorAll('.loy-card .st.on').length === 4, 'Kaan shows 4/5');
   await nav('#/m/rezervasyonlar'); assert(text().includes('Tamamlanınca 1 damga'), 'upcoming shows earn hint');
   await role('tesis'); await nav('#/tesis/rezervasyonlar?tab=bugun');
@@ -69,7 +69,7 @@ const radio = async v => { const el = d.querySelector(`input[name="adv"][value="
   await click('[data-act="m-fav"]').catch(() => {});
   // monthly limit (Can)
   await role('musteri:m2'); await nav('#/m/tesis/f1'); await click('[data-act="m-start"]'); await click('[data-act="m-day"][data-v="2026-12-29"]'); await click('[data-act="m-slot"][data-v="22:00"]'); await click('[data-act="m-summary"]');
-  assert(text().includes('aylık sınır doldu'), 'monthly limit reason');
+  assert(text().includes('aylık sınır (2) doldu'), 'monthly limit reason');
   await click('[data-act="nav"]').catch(() => {});
   await nav('#/m/tesis/f1'); await click('[data-act="m-start"]'); await click('[data-act="m-day"][data-v="2027-01-02"]'); await click('[data-act="m-slot"][data-v="22:00"]'); await click('[data-act="m-summary"]');
   assert(d.querySelector('input[name="adv"][value="k93"]'), 'limit lifts in next month');
