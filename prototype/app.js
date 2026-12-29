@@ -267,10 +267,26 @@
     return '<span class="badge b-warning">Yoklama bekliyor</span>';
   }
   function emptyBox(icon, title, text, action) { return '<div class="empty"><div class="ei" aria-hidden="true">' + icon + "</div><h3>" + esc(title) + "</h3><p>" + esc(text) + "</p>" + (action || "") + "</div>"; }
+  /* Tekrar kontrolü (CTO #10): ad + soyad Türkçe kurallarıyla küçük harfe çevrilip boşluklar sadeleştirilir.
+     "Kesin": normalize ad ve doğum tarihi aynı. "Olası": yalnız Türkçe harf farkı (ş/s, ı/i, ö/o, ü/u, ğ/g, ç/c) var.
+     Gerçek kişi eşleştirmesi otomatik yapılmaz; karar yöneticidedir. */
+  function normTR(s) { return String(s == null ? "" : s).trim().replace(/\s+/g, " ").toLocaleLowerCase("tr-TR"); }
+  function foldTR(s) { return normTR(s).replace(/ı/g, "i").replace(/ş/g, "s").replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ö/g, "o").replace(/ç/g, "c").normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+  function nameKey(x, fold) { var f = fold ? foldTR : normTR; return f(x.first) + "|" + f(x.last); }
+  function matchesFor(a) {
+    var out = [];
+    S.athletes.forEach(function (x) { if (x.birth !== a.birth || x.id === a.athleteId) return; if (nameKey(x) === nameKey(a)) out.push({ kind: "sporcu", sure: "kesin", x: x }); else if (nameKey(x, true) === nameKey(a, true)) out.push({ kind: "sporcu", sure: "olasi", x: x }); });
+    S.applications.forEach(function (x) { if (x.id === a.id || x.birth !== a.birth || (x.status !== "yeni" && x.status !== "inceleme")) return; if (nameKey(x) === nameKey(a)) out.push({ kind: "basvuru", sure: "kesin", x: x }); else if (nameKey(x, true) === nameKey(a, true)) out.push({ kind: "basvuru", sure: "olasi", x: x }); });
+    return out;
+  }
+  function approveBlock(a) { var m = matchesFor(a).filter(function (k) { return k.kind === "sporcu"; }); return { exact: m.filter(function (k) { return k.sure === "kesin"; }), maybe: m.filter(function (k) { return k.sure === "olasi"; }) }; }
+  function packageInfo() { var act = S.athletes.filter(function (x) { return x.status === "aktif"; }).length; var lim = S.ui.limitDemo ? act : S.club.athleteLimit; return { act: act, lim: lim, full: act >= lim }; }
   function flagBadges(a) {
-    var h = "";
-    if (a.flags.indexOf("eksik-belge") >= 0 && a.status !== "onaylandi" && a.status !== "reddedildi") h += '<span class="badge b-warning">Eksik belge</span> ';
-    if (a.flags.indexOf("tekrar") >= 0 && a.status !== "onaylandi" && a.status !== "reddedildi") h += '<span class="badge b-danger">Olası tekrar</span> ';
+    var h = "", openA = a.status !== "onaylandi" && a.status !== "reddedildi";
+    if (a.flags.indexOf("eksik-belge") >= 0 && openA) h += '<span class="badge b-warning">Eksik belge</span> ';
+    var mm = openA ? matchesFor(a) : [];
+    if (mm.some(function (k) { return k.kind === "sporcu"; })) h += '<span class="badge b-danger">Kayıtlı sporcu eşleşmesi</span> ';
+    else if (mm.length) h += '<span class="badge b-danger">Olası tekrar başvuru</span> ';
     var g = group(a.wanted);
     if (g && members(g.id).length >= g.capacity && (a.status === "yeni" || a.status === "inceleme")) h += '<span class="badge b-warning">Grup dolu</span> ';
     return h;
@@ -289,7 +305,7 @@
     var list = sets[tab] || sets.bekleyen;
     list = list.slice().sort(function (a, b) { return a.received < b.received ? 1 : -1; });
     var tabs = [["bekleyen", "Karar bekleyen"], ["onaylandi", "Onaylanan"], ["reddedildi", "Reddedilen"], ["tumu", "Tümü"]].map(function (t) { return '<button role="tab" aria-selected="' + (t[0] === tab) + '" data-act="nav" data-href="#/basvurular?tab=' + t[0] + '">' + t[1] + '<span class="n">' + sets[t[0]].length + "</span></button>"; }).join("");
-    return '<div class="page-head"><div><h1>Başvurular</h1><p>Veli online başvuru formundan gelen kayıt talepleri</p></div><div class="actions"><a class="btn btn-secondary" href="#/basvuru-formu">Başvuru formunu önizle</a></div></div>' +
+    return '<div class="page-head"><div><h1>Başvurular</h1><p>Veli online başvuru formundan gelen kayıt talepleri</p></div><div class="actions"><button class="btn btn-ghost btn-sm" data-act="limit-demo" title="Yalnız demo: paket sınırı dolu durumunu gösterir">' + (S.ui.limitDemo ? "Demo: paket sınırını normale al" : "Demo: paket sınırı dolu") + '</button><a class="btn btn-secondary" href="#/basvuru-formu">Başvuru formunu önizle</a></div></div>' +
       '<section class="card"><div style="padding:0 20px"><div class="tabs" role="tablist" aria-label="Başvuru durumu" style="margin-bottom:0;border-bottom:0">' + tabs + "</div></div>" +
       (list.length ? '<div class="table-wrap"><table class="t t-responsive"><thead><tr><th>Sporcu</th><th>Talep edilen grup</th><th>Veli</th><th>Geliş</th><th>Uyarılar</th><th>Durum</th></tr></thead><tbody>' + list.map(function (a) {
         var g = group(a.wanted);
@@ -318,22 +334,26 @@
     var a = app(id);
     if (!a) return shell("basvurular", crumb([["Başvurular", "#/basvurular"], ["Bulunamadı"]]), '<div class="card">' + emptyBox("✉", "Başvuru bulunamadı", "Demo sıfırlanmış olabilir.", '<a class="btn btn-primary" href="#/basvurular">Başvurulara dön</a>') + "</div>");
     var g = group(a.wanted);
-    var dup = a.flags.indexOf("tekrar") >= 0 ? S.athletes.filter(function (x) { return x.first === a.first && x.last === a.last && x.birth === a.birth; })[0] : null;
+    var mm = matchesFor(a), blk = approveBlock(a), dup = blk.exact.length > 0, pk = packageInfo();
     var missing = Object.keys(S.docTypes).filter(function (k) { return a.docs.indexOf(k) < 0; });
     var open = a.status === "yeni" || a.status === "inceleme";
     var alerts = "";
-    if (open && dup) alerts += '<div class="alert alert-danger"><span class="ai">⚠</span><div><b>Olası tekrar başvuru.</b> Aynı ad ve doğum tarihiyle kayıtlı sporcu var: <a href="#/sporcular/' + dup.id + '">' + esc(fullName(dup)) + "</a> (" + (dup.status === "aktif" ? "aktif" : "pasif") + ", " + esc(dup.group ? group(dup.group).name : "grupsuz") + "). Onay ikinci bir sporcu kartı oluşturacağından kapalı. Başvuruyu tekrar gerekçesiyle reddedin veya mevcut kartı inceleyin.</div></div>";
+    if (open && mm.length) alerts += '<div class="alert alert-danger" id="match-alert"><span class="ai">⚠</span><div><b>' + (blk.exact.length ? "Bu sporcu için kart zaten var. Yeni kart açılamaz." : blk.maybe.length ? "Kayıtlı bir sporcuyla olası eşleşme var. Elle inceleyin." : "Aynı sporcu için bekleyen başka başvuru var.") + '</b><ul style="margin:6px 0 0;padding-left:18px">' + mm.map(function (k) {
+        var lbl = k.sure === "kesin" ? "Kesin eşleşme: ad, soyad ve doğum tarihi aynı" : "Olası eşleşme: yalnız Türkçe harf farkı var";
+        return k.kind === "sporcu" ? '<li>Kayıtlı sporcu <a href="#/sporcular/' + k.x.id + '">' + esc(fullName(k.x)) + "</a> · " + (k.x.status === "aktif" ? "aktif" : "pasif") + " · " + esc(k.x.group ? group(k.x.group).name : "grupsuz") + ' · <span class="small">' + lbl + "</span></li>" : '<li>Bekleyen başvuru <a href="#/basvurular/' + k.x.id + '">' + k.x.id.toUpperCase() + "</a> · " + esc(fullName(k.x)) + " · " + dateTimeTR(k.x.received) + ' · <span class="small">' + lbl + "</span></li>";
+      }).join("") + '</ul><div class="small" style="margin-top:6px">' + (blk.exact.length ? "Başvuruyu mevcut karta bağlayın veya tekrar gerekçesiyle reddedin." : blk.maybe.length ? "Aynı kişiyse mevcut karta bağlayın; farklı kişiyse gerekçe yazarak yeni kart açabilirsiniz. Eşleştirme otomatik yapılmaz." : "Birini onaylarsanız diğerinde yeni kart açılamaz; o başvuru bu karta bağlanır veya reddedilir.") + "</div></div></div>";
     if (open && missing.length) alerts += '<div class="alert alert-warning"><span class="ai">!</span><div><b>Eksik belge:</b> ' + missing.map(function (k) { return esc(S.docTypes[k]); }).join(", ") + ". Onaylayabilirsiniz; eksikler sporcu kartında takip edilir.</div></div>";
-    if (open && g && members(g.id).length >= g.capacity) alerts += '<div class="alert alert-warning"><span class="ai">!</span><div><b>' + esc(g.name) + " dolu (" + members(g.id).length + "/" + g.capacity + ").</b> Onaydan sonra sporcuyu uygun başka bir gruba atayabilir ya da grupsuz bekletebilirsiniz.</div></div>";
-    if (open && g && !ageFits(g, a.birth)) alerts += '<div class="alert alert-warning"><span class="ai">!</span><div><b>Yaş aralığı uyuşmuyor.</b> ' + esc(g.name) + " " + esc(g.ages) + " doğumlular için; sporcu " + birthYear(a.birth) + " doğumlu.</div></div>";
+    if (open && g && members(g.id).length >= g.capacity) alerts += '<div class="alert alert-warning"><span class="ai">▦</span><div><b>Grup dolu: ' + esc(g.name) + " (" + members(g.id).length + "/" + g.capacity + ").</b> Dolu gruba atama yapılamaz. Onaydan sonra uygun başka bir gruba atayabilir ya da grup kapasitesini artırabilirsiniz. Sporcunun grupsuz bekletilmesi prototipin varsayımıdır; bekleme listesi yoktur. " + '<span class="sample-tag">AÇIK KARAR</span></div></div>';
+    if (open && g && !ageFits(g, a.birth)) alerts += '<div class="alert alert-warning"><span class="ai">☺</span><div><b>Yaş uyumsuz.</b> ' + esc(g.name) + " " + esc(g.ages) + " doğumlular için; sporcu " + birthYear(a.birth) + " doğumlu. Atamada bu grup “yaş aralığı dışında” olarak işaretlenir; engellenip engellenmeyeceği karara bağlanmadı. " + '<span class="sample-tag">AÇIK KARAR</span></div></div>';
+    if (open && pk.full) alerts += '<div class="alert alert-danger"><span class="ai">₺</span><div><b>Paket aktif sporcu sınırı dolu (' + pk.act + "/" + pk.lim + ", örnek).</b> Sınır dolunca onayın engellenmesi veya uyarıyla devam edilmesi henüz karara bağlanmadı. Prototip uyarıyla devam etmeyi gösterir; bu kesin ticari kural değildir. " + '<span class="sample-tag">AÇIK KARAR</span></div></div>';
     var decision = "";
     if (a.status === "onaylandi") {
       var ath = athlete(a.athleteId);
-      decision = '<div class="alert alert-success"><span class="ai">✓</span><div><b>' + dateTR(a.decidedAt) + " tarihinde onaylandı.</b> " + (ath ? 'Sporcu kartı: <a href="#/sporcular/' + ath.id + '">' + esc(fullName(ath)) + "</a>" + (ath.group ? " · " + esc(group(ath.group).name) : ' · <b>henüz gruba atanmadı</b>') : "") + "</div></div>";
+      decision = '<div class="alert alert-success"><span class="ai">✓</span><div><b>' + dateTR(a.decidedAt) + (a.linked ? " tarihinde mevcut sporcu kartına bağlandı.</b> Yeni kart açılmadı. " : " tarihinde onaylandı.</b> ") + (ath ? 'Sporcu kartı: <a href="#/sporcular/' + ath.id + '">' + esc(fullName(ath)) + "</a>" + (ath.group ? " · " + esc(group(ath.group).name) : ' · <b>henüz gruba atanmadı</b>') : "") + "</div></div>";
     } else if (a.status === "reddedildi") {
       decision = '<div class="alert alert-danger"><span class="ai">✕</span><div><b>' + dateTR(a.decidedAt) + " tarihinde reddedildi.</b> Gerekçe: " + esc(a.reason) + '<div class="small" style="margin-top:4px">Veliye bildirim metni önizlemesi oluşturuldu (demo, gönderim yok).</div></div></div>';
     }
-    var actions = open ? (a.status === "yeni" ? '<button class="btn btn-secondary" data-act="app-review" data-id="' + a.id + '">İncelemeye al</button>' : "") + '<button class="btn btn-danger" data-act="app-reject" data-id="' + a.id + '">Reddet</button><button class="btn btn-primary" data-act="app-approve" data-id="' + a.id + '"' + (dup ? ' disabled aria-disabled="true" title="Olası tekrar başvuru"' : "") + ">Onayla</button>" : (a.status === "onaylandi" && a.athleteId ? '<a class="btn btn-primary" href="#/sporcular/' + a.athleteId + '">Sporcu kartına git</a>' : "");
+    var actions = open ? (a.status === "yeni" ? '<button class="btn btn-secondary" data-act="app-review" data-id="' + a.id + '">İncelemeye al</button>' : "") + '<button class="btn btn-danger" data-act="app-reject" data-id="' + a.id + '">Reddet</button>' + (blk.exact.length || blk.maybe.length ? '<button class="btn btn-secondary" data-act="app-link" data-id="' + a.id + '">Mevcut karta bağla</button>' : "") + (blk.maybe.length && !blk.exact.length ? '<button class="btn btn-secondary" data-act="app-approve" data-id="' + a.id + '" data-override="1">Farklı kişi, yeni kart aç</button>' : '<button class="btn btn-primary" data-act="app-approve" data-id="' + a.id + '"' + (dup ? ' disabled aria-disabled="true" title="Bu sporcu için kart zaten var"' : "") + ">Onayla</button>") : (a.status === "onaylandi" && a.athleteId ? '<a class="btn btn-primary" href="#/sporcular/' + a.athleteId + '">Sporcu kartına git</a>' : "");
     var inner = '<div class="page-head"><div><h1>' + esc(fullName(a)) + "</h1><p>Başvuru no " + a.id.toUpperCase() + " · " + dateTimeTR(a.received) + " · " + appBadge(a) + '</p></div><div class="actions">' + actions + "</div></div>" +
       '<section class="card card-pad" style="margin-bottom:16px">' + stepper(a) + "</section>" +
       (alerts || decision ? '<div class="stack" style="margin-bottom:16px">' + decision + alerts + "</div>" : "") +
@@ -347,20 +367,30 @@
     return shell("basvurular", crumb([["Özet", "#/panel"], ["Başvurular", "#/basvurular"], [fullName(a)]]), inner);
   }
 
-  function approveModal(a) {
-    var g = group(a.wanted);
+  function approveModal(a, override) {
+    var g = group(a.wanted), pend = matchesFor(a).filter(function (k) { return k.kind === "basvuru"; }), pk = packageInfo();
     var missing = Object.keys(S.docTypes).filter(function (k) { return a.docs.indexOf(k) < 0; });
     openModal("Başvuruyu onayla",
       "<p style=\"margin:0\"><b>" + esc(fullName(a)) + "</b> için sporcu kartı oluşturulacak.</p>" +
-      '<ul style="margin:0;padding-left:18px;color:var(--ink-700)"><li>Durum: <b>Aktif</b>, kayıt tarihi ' + dateTR(S.today) + "</li><li>Veli " + esc(a.parent) + " için hesap daveti oluşturulur (gerçek gönderim yok)</li><li>Gruba atama sporcu kartında yapılır" + (g ? " · talep: " + esc(g.name) : "") + "</li></ul>" +
+      '<ul style="margin:0;padding-left:18px;color:var(--ink-700)"><li>Durum: <b>Aktif</b>, kayıt tarihi ' + dateTR(S.today) + "</li><li>Veli " + esc(a.parent) + " için hesap daveti oluşturulur (gerçek gönderim yok)</li><li>Gruba atama sporcu kartında yapılır" + (g ? " · talep: " + esc(g.name) : "") + ". Atanana kadar sporcu grupsuz kalır (prototip varsayımı, açık karar)</li></ul>" +
+      (pend.length ? '<div class="alert alert-warning"><span class="ai">!</span><div>Aynı sporcu için bekleyen ' + pend.map(function (k) { return k.x.id.toUpperCase(); }).join(", ") + " başvurusu var. Bu onaydan sonra o başvuruda yeni kart açılamaz; mevcut karta bağlanır veya reddedilir.</div></div>" : "") +
+      (pk.full ? '<div class="alert alert-danger"><span class="ai">₺</span><div>Paket aktif sporcu sınırı dolu (' + pk.act + "/" + pk.lim + "). Prototip onaya izin verir; kural açık karardır.</div></div>" : "") +
+      (override ? field("ov-note", "Neden farklı kişi?", '<textarea class="input" id="ov-note" placeholder="Örn. Veliyle görüşüldü, doğum tarihi aynı ama farklı çocuk."></textarea>', { req: true, err: "Gerekçe zorunlu", help: "Not sporcu kartı geçmişine ve başvuruya yazılır." }) : "") +
       (missing.length ? '<label class="radio-card"><input type="checkbox" id="ack-missing"><span class="rc-body"><span class="strong">Eksik belgeyle onaylıyorum</span><span class="small muted">' + missing.map(function (k) { return S.docTypes[k]; }).join(", ") + " sporcu kartında eksik olarak işaretlenir.</span></span></label><span class=\"err\" id=\"ack-err\" style=\"display:none;color:var(--danger-600);font-weight:700;font-size:12px\">Devam etmek için eksik belgeyi onaylayın</span>" : ""),
-      '<button class="btn btn-secondary" data-act="close-modal">Vazgeç</button><button class="btn btn-primary" data-act="app-approve-confirm" data-id="' + a.id + '">Onayla ve kartı oluştur</button>');
+      '<button class="btn btn-secondary" data-act="close-modal">Vazgeç</button><button class="btn btn-primary" data-act="app-approve-confirm" data-id="' + a.id + '"' + (override ? ' data-override="1"' : "") + '>Onayla ve kartı oluştur</button>');
   }
-  function doApprove(a) {
+  function doApprove(a, override) {
+    // Onay anında mevcut kayıt ve bekleyen başvuru yeniden değerlendirilir (sayfa açıldıktan sonra başka bir onay yapılmış olabilir).
+    var blk = approveBlock(a);
+    if (a.status !== "yeni" && a.status !== "inceleme") { closeModal(true); render(); toast("Bu başvuru için karar zaten verildi", "err"); return; }
+    if (blk.exact.length || (blk.maybe.length && !override)) { closeModal(true); render(); toast(blk.exact.length ? "Bu sporcu için kart zaten var; yeni kart açılmadı" : "Olası eşleşme var; önce inceleyin", "err"); return; }
+    var ovNote = override ? fieldVal("ov-note") : "";
+    if (override) { invalid("ov-note", !ovNote); if (!ovNote) return; }
     var ack = document.getElementById("ack-missing");
     if (ack && !ack.checked) { document.getElementById("ack-err").style.display = "block"; ack.focus(); return; }
     var id = "s" + (++S.ui.seq);
-    var ath = { id: id, first: a.first, last: a.last, birth: a.birth, sport: a.sport, branch: a.branch, group: null, wantedGroup: a.wanted, status: "aktif", parent: a.parent, parentPhone: a.parentPhone, parentStatus: "davet gönderildi", joined: S.today, docs: a.docs.slice(), dues: "yok", history: [[S.today, "Başvuru " + a.id.toUpperCase() + " onaylandı, sporcu kartı oluşturuldu"], [S.today, "Veli daveti oluşturuldu (demo)"]], fromApp: a.id };
+    var ath = { id: id, first: a.first, last: a.last, birth: a.birth, sport: a.sport, branch: a.branch, group: null, wantedGroup: a.wanted, status: "aktif", parent: a.parent, parentPhone: a.parentPhone, parentStatus: "davet gönderildi", joined: S.today, docs: a.docs.slice(), dues: "yok", history: [[S.today, "Başvuru " + a.id.toUpperCase() + " onaylandı, sporcu kartı oluşturuldu"], [S.today, "Veli daveti oluşturuldu (demo)"]].concat(ovNote ? [[S.today, "Olası eşleşme incelendi, farklı kişi: " + ovNote]] : []), fromApp: a.id };
+    if (ovNote) a.overrideNote = ovNote;
     S.athletes.push(ath);
     a.status = "onaylandi"; a.decidedAt = S.today; a.athleteId = id;
     log("Başvuru onaylandı: " + fullName(a));
@@ -368,9 +398,25 @@
     go("#/sporcular/" + id + "?yeni=1");
     toast("Başvuru onaylandı, sporcu kartı oluşturuldu", "ok");
   }
+  function linkModal(a) {
+    var blk = approveBlock(a), cs = blk.exact.concat(blk.maybe);
+    openModal("Mevcut karta bağla", '<p style="margin:0">' + esc(fullName(a)) + " · " + dateTR(a.birth) + " başvurusu yeni kart açmadan seçtiğiniz sporcu kartına bağlanır.</p>" +
+      '<fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px"><legend class="strong" style="margin-bottom:8px">Sporcu kartı</legend>' + cs.map(function (k, i) { return '<label class="radio-card"><input type="radio" name="lnk" value="' + k.x.id + '"' + (i === 0 ? " checked" : "") + '><span class="rc-body"><span class="strong">' + esc(fullName(k.x)) + " · " + (k.x.status === "aktif" ? "aktif" : "pasif") + '</span><span class="small muted">' + dateTR(k.x.birth) + " · " + esc(k.x.group ? group(k.x.group).name : "grupsuz") + " · veli " + esc(k.x.parent) + " · " + (k.sure === "kesin" ? "kesin eşleşme" : "olası eşleşme (harf farkı)") + "</span></span></label>"; }).join("") + "</fieldset>" +
+      (cs.some(function (k) { return k.x.status === "pasif"; }) ? '<label class="radio-card"><input type="checkbox" id="lnk-react"><span class="rc-body"><span class="strong">Pasif sporcuyu yeniden aktifleştir</span><span class="small muted">İşaretlemezseniz kart pasif kalır, başvuru yalnız bağlanır. Yeniden aktifleştirmenin aidat ve grup etkisi açık karardır.</span></span></label>' : "") +
+      '<p class="small muted" style="margin:0">Başvurudaki veli iletişim bilgisi karttakinden farklıysa kart değişmez; fark geçmişe not düşülür.</p>',
+      '<button class="btn btn-secondary" data-act="close-modal">Vazgeç</button><button class="btn btn-primary" data-act="app-link-confirm" data-id="' + a.id + '">Bağla</button>', { wide: true });
+  }
+  function doLink(a) {
+    var sel = document.querySelector('input[name="lnk"]:checked'); if (!sel) return;
+    var x = athlete(sel.value), re = document.getElementById("lnk-react"), react = re && re.checked && x.status === "pasif";
+    a.status = "onaylandi"; a.decidedAt = S.today; a.athleteId = x.id; a.linked = true;
+    x.history.push([S.today, "Başvuru " + a.id.toUpperCase() + " bu karta bağlandı (yeni kart açılmadı)" + (a.parentPhone !== x.parentPhone ? "; başvurudaki veli telefonu farklı" : "")]);
+    if (react) { x.status = "aktif"; x.wantedGroup = a.wanted; x.history.push([S.today, "Yeniden aktifleştirildi"]); }
+    log("Başvuru mevcut karta bağlandı: " + fullName(x)); save(); closeModal(true); go("#/sporcular/" + x.id); toast("Başvuru mevcut karta bağlandı" + (react ? ", sporcu aktif" : ""), "ok");
+  }
   function rejectModal(a) {
     var reasons = [["", "Gerekçe seçin"], ["Kapasite dolu", "Kapasite dolu"], ["Yaş aralığı uygun değil", "Yaş aralığı uygun değil"], ["Eksik belge", "Eksik belge"], ["Tekrar başvuru (mevcut kayıt var)", "Tekrar başvuru (mevcut kayıt var)"], ["Diğer", "Diğer"]];
-    var pre = a.flags.indexOf("tekrar") >= 0 ? "Tekrar başvuru (mevcut kayıt var)" : "";
+    var pre = a.flags.indexOf("tekrar") >= 0 || matchesFor(a).length ? "Tekrar başvuru (mevcut kayıt var)" : "";
     openModal("Başvuruyu reddet",
       field("rej-reason", "Ret gerekçesi", '<select class="input" id="rej-reason" required>' + options(reasons, pre) + "</select>", { req: true, err: "Gerekçe seçin" }) +
       field("rej-note", "Veliye iletilecek açıklama", '<textarea class="input" id="rej-note" placeholder="Örn. Ocak döneminde açılacak U9 B grubu için tekrar başvurabilirsiniz."></textarea>', { help: "“Diğer” seçildiyse zorunlu. Veli bu metni bilgilendirme olarak görür.", err: "“Diğer” için açıklama yazın" }) +
@@ -707,8 +753,7 @@
     var ok = true; Object.keys(bad).forEach(function (k) { invalid(k, bad[k]); if (bad[k]) ok = false; });
     var kv = document.getElementById("pf-kvkk").checked; document.getElementById("pf-kvkk-err").style.display = kv ? "none" : "block"; if (!kv) ok = false;
     if (!ok) { var f = document.querySelector(".field.invalid .input") || document.getElementById("pf-kvkk"); if (f) f.focus(); return; }
-    var dup = S.athletes.filter(function (x) { return x.first.toLocaleLowerCase("tr") === v.first.toLocaleLowerCase("tr") && x.last.toLocaleLowerCase("tr") === v.last.toLocaleLowerCase("tr") && x.birth === v.birth; })[0]
-      || S.applications.filter(function (x) { return (x.status === "yeni" || x.status === "inceleme") && x.first.toLocaleLowerCase("tr") === v.first.toLocaleLowerCase("tr") && x.last.toLocaleLowerCase("tr") === v.last.toLocaleLowerCase("tr") && x.birth === v.birth; })[0];
+    var dup = matchesFor({ id: null, first: v.first, last: v.last, birth: v.birth }).length > 0;
     if (dup && !force) {
       document.getElementById("pf-dup").innerHTML = '<div class="alert alert-warning"><span class="ai">!</span><div><b>Bu bilgilerle kayıtlı bir sporcu ya da bekleyen başvuru var.</b> Kulüp tekrar başvuruları ayrıca inceler. Yine de göndermek istiyor musunuz?<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-sm" data-act="pf-submit-force">Yine de gönder</button></div></div></div>';
       document.getElementById("pf-dup").scrollIntoView({ block: "center" });
@@ -733,8 +778,11 @@
     "open-nav": function () { document.body.classList.add("nav-open"); },
     filter: function (el) { var r = parseHash(); r.q[el.dataset.key] = el.dataset.val; go("#/" + r.parts.join("/") + "?" + Object.keys(r.q).map(function (k) { return k + "=" + encodeURIComponent(r.q[k]); }).join("&")); },
     "app-review": function (el) { var a = app(el.dataset.id); a.status = "inceleme"; log("İncelemeye alındı: " + fullName(a)); save(); render(); toast("Başvuru incelemeye alındı"); },
-    "app-approve": function (el) { var a = app(el.dataset.id); if (el.disabled) return; approveModal(a); },
-    "app-approve-confirm": function (el) { doApprove(app(el.dataset.id)); },
+    "app-approve": function (el) { var a = app(el.dataset.id); if (el.disabled) return; approveModal(a, !!el.dataset.override); },
+    "app-approve-confirm": function (el) { doApprove(app(el.dataset.id), !!el.dataset.override); },
+    "app-link": function (el) { linkModal(app(el.dataset.id)); },
+    "app-link-confirm": function (el) { doLink(app(el.dataset.id)); },
+    "limit-demo": function () { S.ui.limitDemo = !S.ui.limitDemo; save(); render(); toast(S.ui.limitDemo ? "Demo: paket sınırı dolu gösteriliyor" : "Demo: paket sınırı normal"); },
     "app-reject": function (el) { rejectModal(app(el.dataset.id)); },
     "app-reject-confirm": function (el) { doReject(app(el.dataset.id)); },
     assign: function (el) { assignModal(athlete(el.dataset.id), false); },
