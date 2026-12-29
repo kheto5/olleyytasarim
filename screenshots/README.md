@@ -1,4 +1,4 @@
-# Ekran görüntüleri (D1–D2)
+# Ekran görüntüleri (D1–D3)
 
 Kurgusal verilerle, prototipin ilgili ekranından alınmış statik görüntülerdir. Bu ortamda gerçek tarayıcı olmadığı için görüntüler HTML/CSS'in statik çizimiyle (WeasyPrint) üretildi; gerçek tarayıcıda yazı tipi, seçim kutusu okları ve bazı hizalamalar küçük farklar gösterebilir. Davranış için `prototype/index.html` esastır.
 
@@ -100,3 +100,58 @@ Kurgusal verilerle, prototipin ilgili ekranından alınmış statik görüntüle
 | Dosya | Ekran |
 |---|---|
 | a18-ozet-1280 | Özet 1280 px |
+
+## D3 · 1440 px tesis paneli ve müşteri masaüstü
+
+| Dosya | Ekran |
+|---|---|
+| t01-tesis-ozet | Tesis özeti |
+| t02-tesis-rezervasyonlar | Rezervasyonlar · Geçmiş (Loyalty etkisi sütunu) |
+| t03-tesis-tamamlandi-onayi | Tamamlandı onayı |
+| t04-tesis-loyalty | Loyalty özeti ve programlar |
+| t05-tesis-program-detay | Program detayı ve kural sürümleri |
+| t06-tesis-program-olustur | Program oluştur ve canlı önizleme |
+| t07-tesis-musteri-gecmisi | Müşteri sadakat geçmişi (Can Ural) |
+| t08-tesis-rapor | Loyalty raporu ve hareket geçmişi |
+| t09-tesis-islem-detayi | Rezervasyon işlem detayı (kupon kullanılmış) |
+| t10-tesis-butce-dolu | Bütçesi dolmuş program |
+| t11-tesis-iade-onayi | İade onayı |
+| k01-musteri-kesfet | Müşteri keşfet |
+| k02-tesis-detay-4of5 | Tesis detay, program kartı 4/5 |
+| k03-ozet-kupon-secili | Rezervasyon özeti, kupon seçili |
+| k04-avantajlarim | Avantajlarım, kupon kazanıldı |
+
+## D3 · 390 px müşteri ve tesis mobil
+
+| Dosya | Ekran |
+|---|---|
+| k10-kesfet | Keşfet |
+| k11-tesis-detay-4of5 | Tesis detay 4/5 |
+| k12-musaitlik | Müsaitlik: tarih, saha, saat |
+| k13-ozet-4of5 | Özet: kullanılabilir kupon yok, süresi dolan kupon |
+| k14-kupon-kazanildi | 5/5 sonrası kupon kazanıldı |
+| k15-ozet-kupon-secili | Özet: kupon seçili, ₺1.920 |
+| k16-odeme-kupon-ayrildi | Olleyy ile öde, kupon ayrıldı |
+| k17-odeme-basarisiz | Ödeme alınamadı, kupon geri yüklendi |
+| k18-rezervasyon-onaylandi | Rezervasyon onaylandı, kupon kullanıldı |
+| k19-yanlis-tesis | Yanlış tesis: kupon devre dışı |
+| k20-padel-kapsam-disi | Padel kortu kapsam dışı |
+| k21-aylik-sinir | Can Ural: aylık sınır doldu |
+| k22-rezervasyon-gecmis | Rezervasyonlarım · Geçmiş |
+| k23-tekrar-rezervasyon | Tekrar rezervasyon, otomatik ödeme yok |
+| k24-iptal-onayi | Müşteri iptal onayı |
+| k25-favoriler | Favoriler ve son oynadıklarım |
+| t20-tesis-rezervasyon-mobil | Tesis rezervasyonları mobil |
+
+## Gerçek tarayıcı (Chromium 159, CTO #10)
+
+Yukarıdaki görüntülerden farklı olarak bunlar gerçek tarayıcıda alındı (raw.githack üzerinden, `tests/viewport.html` ve `tests/browser-qa.html`). 390/360 px görüntüler aynı tarayıcıda o genişlikte iframe içindedir.
+
+| Dosya | Ekran |
+|---|---|
+| r01-qa-sonuclari-chromium-1440 | `browser-qa.html` sonuç ekranı: 37/37 |
+| r02-tekrar-basvuru-engeli-chromium-1440 | Kayıtlı sporcuyla kesin eşleşme: onay kapalı, mevcut karta bağla |
+| r03-ozet-kupon-chromium-1440 | Rezervasyon özeti: kupon uygulandı, sürüm 2 şartları |
+| r04-padel-saat-kosulu-chromium-390 | Padel 20:00: gün/saat koşulu dışında, damga yok |
+| r05-veli-cocuk-secici-chromium-360 | Veli ana sayfa, çocuk seçici |
+| r06-loyalty-surumler-chromium-1280 | Tesis loyalty program detayı, kural sürümleri |

@@ -1,4 +1,4 @@
-# Tasarım QA Notları (D1–D2)
+# Tasarım QA Notları (D1–D3)
 
 > Bu bir tasarım kabul kontrolüdür, üretim QA'sı değildir.
 
@@ -64,7 +64,30 @@ D2 betiği 82 kontrolün tamamını geçti; D1 betiği (50 kontrol) D2 değişik
 - Görüntüler yine statik çizimle (WeasyPrint) üretildi; bildirim baloncukları görüntülerden çıkarıldı.
 - Antrenör ve veli arayüzü masaüstünde 480px genişlikte ortalanır.
 
-## 6. CTO #10 revizyonu: tekrar başvuru ve kapasite (DOM betiği `flowR1.js`)
+
+## 6. D3 tıklanarak doğrulanan yollar
+
+D3 betiği 61 kontrolün tamamını geçti. D1 (50) ve D2 (82) betikleri D3 değişikliklerinden sonra da geçiyor. Konsolda hata yok.
+
+| # | Yol | Sonuç |
+|---|---|---|
+| 1 | Tesis paneli 17 adresi açılıyor; kulüp menüsü tesiste, Loyalty menüsü kulüpte görünmüyor | Geçti |
+| 2 | **Kritik B:** Kaan 4/5 → tesis Tamamlandı → 5/5, kupon verildi, ilerleme sıfırlandı → ikinci işaretleme yeni damga üretmiyor → yeni rezervasyonda kupon önceden seçili, ₺480 indirim → ödeme başarısız (kupon geri) → vazgeç (kupon duruyor) → başarılı (₺1.920, kupon kullanıldı, saat doldu) | Geçti |
+| 3 | Kullanılamayan kupon nedenleri: yanlış tesis, süresi doldu, padel kapsam dışı, aylık sınır (Ocak tarihinde açılıyor) | Geçti |
+| 4 | Dolu saat seçilemiyor | Geçti |
+| 5 | Müşteri iptali: kupon geri yüklendi, damga yok | Geçti |
+| 6 | Tekrar rezervasyon: aynı saha ve gün/saat önerisi, "otomatik ödeme yapılmaz" notu; Favoriler | Geçti |
+| 7 | Tesis: iade damgayı geri alıyor; gelmedi damga vermiyor; kupon kazandıran rezervasyonun iadesi kullanılmamış kuponu geri alıyor ve ilerlemeyi 4/5'e döndürüyor | Geçti |
+| 8 | Program: duraklat, sürdür, bütçe artırınca yeniden aktif, düzenleme sürüm 3 üretiyor, form doğrulaması (ad, saha), taslak kaydet, etkinleştir, sonlandır | Geçti |
+| 9 | Kaynakta kart alanı, tesiste ödeme, cüzdan ve garanti ifadesi yok; durum localStorage'da kalıcı | Geçti |
+
+## 7. D3 görünüm
+
+- `screenshots/1440/` içinde tesis paneli (t01–t11) ve müşteri masaüstü (k01–k04), `screenshots/390/` içinde müşteri mobil (k10–k25) ve tesis rezervasyonları mobil (t20) var.
+- Görüntüler statik çizimle (WeasyPrint) üretildi. Flex ve grid düzenleri görüntü için tablo düzenine çevrildi; tarayıcıda ızgara aralıkları ve hizalar biraz farklı görünebilir.
+- Müşteri arayüzü 860px altında alt menüye geçer.
+
+## 8. CTO #10 revizyonu (D1): tekrar başvuru ve kapasite (DOM betiği `flowR1.js`)
 
 DOM simülasyonu (jsdom) ile 18 kontrolün tamamı geçti. Gerçek tarayıcı doğrulaması ayrı başlıkta raporlanır.
 
@@ -83,3 +106,66 @@ DOM simülasyonu (jsdom) ile 18 kontrolün tamamı geçti. Gerçek tarayıcı do
 | R11 | Veli formu "ELİF yilmaz" 17.05.2016 | Kayıtlı "Elif Yılmaz" için tekrar uyarısı | Geçti |
 
 Tekrarlamak için: `node tests/flowR1.js prototype` (betik `tests/` klasöründe; jsdom gerekir).
+
+## 9. CTO #10 revizyonu (D3): sadakat kuralları (DOM betiği `flowR3.js`)
+
+DOM simülasyonu (jsdom) ile 32 kontrolün tamamı geçti; D3 akış betiği (`flow3.js`, 61) de geçiyor. Gerçek tarayıcı sonuçları ayrı başlıktadır.
+
+| # | Senaryo | Beklenen | Sonuç |
+|---|---|---|---|
+| T1 | Program 1 Ocak'ta başlıyor, 28 Aralık rezervasyonu tamamlandı | Damga yok, neden "başlıyor" | Geçti |
+| T2 | Başlangıç ve bitiş günü rezervasyonu | Damga var (iki uç dahil) | Geçti |
+| T3 | Bitişten sonraki rezervasyon | Damga yok, neden "sona erdi" | Geçti |
+| G1 | Hafta içi 10:00–16:00 padel programı, 20:00 rezervasyon | Damga yok, neden gün/saat | Geçti |
+| G2 | 16:00–17:00 (sınırı aşar), Cumartesi 11:00 | Damga yok | Geçti |
+| G3 | Salı 15:00 | Damga ve ₺150 kupon; kupon 10:00–16:00 şartını taşır | Geçti |
+| G4 | Padel kuponu 20:00'de / 12:00'de | 20:00 red ("Kupon yalnız Hafta içi 10:00–16:00"), 12:00 kabul | Geçti |
+| G5 | Gece aralığı 22:00–02:00 | 23:00 içinde, 20:00 dışında | Geçti |
+| G6 | Müsaitlik ve özet ekranı | Saat seçilince ve özette neden yazılı | Geçti |
+| M1 | Padel rezervasyonu halı saha programını etkilemez | Çoklu program ayrımı | Geçti |
+| V1 | Kaan 5/5 → kupon sürüm 2 (h1, h2) → program yalnız h2'ye daraltılır (sürüm 3) | Eski kupon h1'de geçerli, "sürüm 2" notu; h1 yeni damga vermez; sürüm 3 kuponu h1'de red | Geçti |
+| A1 | Can: Aralık'ta 2 kullanım | 29 Aralık red, 2 Ocak kabul | Geçti |
+| A2 | Can: Ocak 2027'de 2 kullanım | 2 Ocak red ("Ocak 2027 için 2 ödül") | Geçti |
+| A3 | Ocak kullanımlarından biri iptal | Ocak hakkı ve kupon geri gelir | Geçti |
+| P1 | Ödeme başarısız / vazgeç | Rezervasyon yok, kupon geri, bütçe aynı | Geçti |
+| P2 | Ödeme başarılı → tamamlandı → iade | Bütçe +indirim, ay sayacı +1; iadede ikisi de geri, kupon aktif | Geçti |
+| B1 | Program bütçesi doldu | Verilmiş kupon kullanılabilir, notla (açık karar) | Geçti |
+| N1 | Program adı | "5 tamamlanan rezervasyonda sonraki rezervasyona %20 indirim" | Geçti |
+
+Tekrarlamak için: `node tests/flowR3.js prototype`.
+
+## 10. Gerçek tarayıcı testi (CTO #10)
+
+Bu bölüm DOM betiklerinden (bölüm 8–9, `tests/flow*.js`, jsdom) ayrıdır. Önceki ekran görüntüleri (`screenshots/d*`, `m*` vb.) WeasyPrint ile statik çizimdir ve tarayıcı kanıtı sayılmaz.
+
+- **Tarayıcı:** Chromium 159 (masaüstü), dosyalar commit SHA'sı ile raw.githack.com üzerinden açıldı.
+- **Çalıştırma:** `tests/browser-qa.html` prototipi iframe içinde açar, akışları tıklayarak yürütür ve her görünüm alanında yatay taşmayı ölçer; taşma varsa taşan öğeyi raporlar. Tek ekranı belirli bir genişlikte görmek için `tests/viewport.html?w=390&h=844&setup=b` (parametreler: `w`, `h`, `hash`, `role`, `setup=d1|b|padel|att`, `reset`).
+- **Görünüm alanları:** 1440, 1280, 390, 360 px. Pencere en az 500 px'e küçülebildiği için 390 ve 360 px, aynı Chromium içinde o genişlikte iframe ile test edildi (CSS medya sorguları iframe genişliğine göre çalışır). Gerçek telefon cihazında test yapılmadı.
+- **Kapsam:** taşma kontrolü (tüm roller), veli çocuk seçici, antrenör yoklama, sabit alt menü, kritik akış A (başvuru → kart → grup), D1 revizyonu (tekrar başvuru engeli, bağlama, paket sınırı), kritik akış B (5/5 damga → kupon → kullanım), D3 kuralları (saat koşulu, aylık sınır).
+
+| Tur | Sonuç | Bulunan | Düzeltme |
+|---|---|---|---|
+| 1 | 33/37 | 390/360 px'te `#/panel`, `#/tesis/rapor`, `#/m` yatay taşma; müşteri alt menü kontrolü | `.grid > * { min-width: 0 }`, dar ekranda liste satırı kaydırma, keşfet rozetinin kısaltılması |
+| 2 | **37/37** | — | — |
+
+Gerçek tarayıcı ekran görüntüleri: `screenshots/browser/` (r01 sonuç ekranı, r02–r06 ekranlar).
+
+**Marka notu:** Renk, yazı tipi ve logo hâlâ geçici tokenlarla. Kesinleştirmek için gerekenler: resmî Olleyy logo dosyaları (SVG), kurumsal yazı tipi ve lisansı, mevcut Olleyy uygulama/panel ekranlarından referans görüntüler, renk paleti.
+
+## 11. CTO #10 ikinci kontrol: kupon kazandıran rezervasyonun iadesi (`flowR4.js`)
+
+Kural: `docs/HANDOFF.md` §18. DOM betiği `tests/flowR4.js` (18 kontrol); gerçek tarayıcıda `tests/browser-qa.html` son grup.
+
+| # | Adım | Beklenen |
+|---|---|---|
+| İ1 | Müşteri 3/5 → 2 tamamlanan rezervasyon (5/5, kupon) → 1 tamamlanan daha (1/5) → kuponu kazandıran rezervasyonu iade et | Kupon geri alınır; 4 + 1 = 5 geçerli damga, kupon son rezervasyona yeniden verilir; ilerleme 0/5; aktif kupon sayısı değişmez |
+| İ2 | İ1'deki hareket | "sürüm 2 şartlarıyla … o döngüden 4 + kupondan sonra 1 = 5", hareket sürümü 2 |
+| İ3 | Aynı rezervasyonu tekrar iade etmeyi dene | Hiçbir şey olmaz, ikinci hareket ve ikinci kupon yok |
+| İ4 | İ1'deki son rezervasyonu da iade et | Yeniden verilen kupon geri alınır, 4/5, aktif kupon yok |
+| İ5 | Program duraklatılmışken İ1 benzeri iade | Damgalar korunur (5/5), ödül verilmez, hareket "açık karar" der. Program aktif olunca sonraki rezervasyonda kupon ve 1/5 |
+| İ6 | Kupon kullanılmışken kuponu kazandıran rezervasyonu iade et | Kupon geri alınmaz, ilerleme değişmez (açık karar) |
+| İ7 | Kuponun süresi dolmuşken iade | İlerleme değişmez |
+| İ8 | Normal damga iadesi | İlerleme 1 düşer, hareket damganın sürümüyle |
+| İ9 | Kaan 4/5 → tamamla (sürüm 2 kuponu) → programı sürüm 3, eşik 10 yap → kuponu kazandıran rezervasyonu iade et | **4/10** (9/10 değil), hareket sürüm 2, tesis rezervasyon detayında iade nedeni görünür |
+
+Önceki senaryolar (normal iade, başka program, bütçe ve aylık hakkın geri verilmesi) `flow3.js` ve `flowR3.js` ile yeniden çalıştırıldı ve geçti.
