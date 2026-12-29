@@ -160,6 +160,22 @@ td.ok{color:#16834a;font-weight:800}td.bad{color:#c62f3a;font-weight:800}tr.grp 
         await nav("#/m/rezervasyonlar"); await click('[data-act="m-cancel"][data-id="' + gb.id + '"]'); await click('[data-act="m-cancel-ok"][data-id="' + gb.id + '"]');
         await nav("#/m/etkinlik/" + ge.id); check(txt().indexOf("Rezervasyon iptal edildi") >= 0, "Rezervasyon iptali etkinliği kapatıyor");
       }
+      /* ---------- CTO D4 kabul denetimi: negatif senaryolar ---------- */
+      group("CTO D4 · görünürlük, kapasite, saat (390×844)");
+      await boot(390, 844); var So2 = function () { return S().soc; }, ct = function () { return (D().getElementById("content") || D().body).textContent.replace(/\s+/g, " "); };
+      var rr = async function () { W().OP.render(); await sleep(80); };
+      await role("musteri:m3"); await nav("#/m/grup/g2"); await click('[data-act="s-grp-decline"][data-id="g2"]'); await nav("#/m/grup/g2");
+      check(ct().indexOf("erişiminiz yok") >= 0 && ct().indexOf("Kaan Yılmaz") < 0, "Daveti reddeden grup sayfasını ve üye listesini göremez");
+      var g1 = So2().groups.filter(function (g) { return g.id === "g1"; })[0], act = function () { return g1.members.filter(function (m) { return m.status === "aktif"; }).length; };
+      for (var q = 0; act() < 30; q++) { So2().extra.push({ id: "qx" + q, name: "Kişi " + q }); g1.members.push({ id: "qx" + q, role: "uye", status: "aktif" }); }
+      await nav("#/m/davet/" + g1.link.token);
+      check(!D().querySelector('[data-act="s-link-join"]') && ct().indexOf("Grup dolu") >= 0, "30 üyelik dolu gruba linkle 31. kişi katılamaz");
+      W().OP.actions["s-link-join"]((function () { var b = document.createElement("button"); b.dataset.t = g1.link.token; return b; })()); await sleep(80);
+      check(act() === 30, "Eski ekrandan doğrudan katılma da reddedilir", act() + " aktif üye");
+      So2().demoNow = "2026-12-28 20:00"; await nav("#/m/etkinlik/ev2"); await rr();
+      check(!D().querySelector('[data-act="s-rsvp"][data-id="ev2"]') && ct().indexOf("Maç saati başladı") >= 0 && overflowX() <= 1, "20:00 maçında tam saatte yanıt kapalı, durum başladı");
+      S().loy.bookings.filter(function (b) { return b.id === So2().events.filter(function (e) { return e.id === "ev2"; })[0].booking; })[0].status = "gelmedi"; await rr();
+      check(ct().indexOf("Oynandı") < 0 && ct().indexOf("Gelmedi") >= 0, "Gelmedi işaretli rezervasyon Oynandı görünmez");
     } catch (e) { check(false, "Betik hatası", String(e && e.message || e)); }
     document.getElementById("sum").textContent = "SONUÇ: " + pass + "/" + n + " geçti" + (fail ? " · " + fail + " kaldı" : "");
     document.title = "QA " + pass + "/" + n;

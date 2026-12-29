@@ -94,7 +94,7 @@ const book = async (date, slot, field) => {
   await nav('#/m/kisi/m3'); assert(text().includes('gizli tutuyor') && !text().includes('Tamamlanan rezervasyon'), 'Ece keeps activity private');
   await nav('#/m/kisi/m5'); assert(text().includes('Bu profili göremiyorsunuz'), 'unknown person not visible');
   // profil ve tercihler
-  await nav('#/m/profil'); assert(text().includes('Doğrulandı · kendi rezervasyonu') && text().includes('Davetli · kendi yanıtı') && text().includes('Hiç kimse aktivite geçmişinizi görmez'), 'profile: verified vs self-reported activity, private by default');
+  await nav('#/m/profil'); assert(text().includes('Doğrulandı · kendi rezervasyonu') && text().includes('Davetli · kendi beyanı') && text().includes('Hiç kimse aktivite geçmişinizi görmez'), 'profile: verified vs self-reported activity, private by default');
   const r = d.querySelector('input[data-spref="gorunurluk"][value="grup"]'); r.checked = true; r.dispatchEvent(new w.Event('change', { bubbles: true })); await sleep(30);
   assert(So().prefs.m1.gorunurluk === 'grup' && text().includes('Ortak gruptaki kişiler'), 'visibility preference saved with preview');
   const sel = d.getElementById('s-rem'); sel.value = 'kapali'; sel.dispatchEvent(new w.Event('change', { bubbles: true })); await sleep(30);

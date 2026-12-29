@@ -15,6 +15,7 @@
     var past = bk("m1", "2026-12-15", "20:00"), today = bk("m1", "2026-12-28", "20:00"), canPast = bk("m2", "2026-12-26", "20:00");
     d.soc = {
       seq: 900,
+      demoNow: "2026-12-28 16:00", // demo saati: tarih + saat kuralları buna göre çalışır (gerçek saat kullanılmaz)
       extra: [{ id: "u7", name: "Mert Aydın" }, { id: "u8", name: "Selin Öz" }, { id: "u9", name: "Tolga Yurt" }, { id: "u10", name: "Arda Şen" }],
       groups: [
         { id: "g1", name: "Perşembe halı saha ekibi", sport: "Halı saha", owner: "m1", created: "2026-11-20", link: { token: "grp-7Q2K", active: true },
@@ -62,11 +63,18 @@
   function evByBooking(bid) { return S().events.filter(function (e) { return e.booking === bid; })[0] || null; }
   function canSee(e, id) { if (e.owner === id) return true; var i = inv(e, id); return !!i && i.status !== "cikarildi"; }
   // Durum her zaman rezervasyondan türetilir: etkinlik rezervasyondan bağımsız yaşamaz.
+  function nowStr() { return S().demoNow || OP.nowStamp(); }
+  function mins(t) { return Date.parse(t.slice(0, 10) + "T" + t.slice(11, 16) + ":00Z") / 60000; }
+  function startOf(b) { return b.date + " " + b.start; }
+  function notStarted(b) { return !!b && b.status === "onaylandi" && startOf(b) > nowStr(); }
+  // Başlangıç: rezervasyonun tarihi + saati. Başladıktan sonra yanıt, davet, link ve hatırlatma kapanır.
+  // Oynandı yalnız tesis "tamamlandı" işaretleyince; gelmedi ve iptal/iade ayrı durumlardır.
   function evState(e) {
     var b = Y.booking(e.booking);
     if (!b || b.status === "iptal" || b.status === "iade") return "iptal";
-    if (b.status === "tamamlandi" || b.status === "gelmedi" || b.date < OP.S.today) return "gecti";
-    return "aktif";
+    if (b.status === "gelmedi") return "gelmedi";
+    if (b.status === "tamamlandi") return "oynandi";
+    return notStarted(b) ? "aktif" : "basladi";
   }
   function changed(e) { var b = Y.booking(e.booking); if (!b) return null; var s = e.snap, out = []; if (s.date !== b.date) out.push("tarih " + dshort(s.date) + " → " + dshort(b.date)); if (s.start !== b.start) out.push("saat " + s.start + " → " + b.start); if (s.field !== b.field) out.push("saha " + fieldName(s.field) + " → " + fieldName(b.field)); return out.length ? out.join(", ") : null; }
   function counts(e) { var c = { katiliyor: 0, katilmiyor: 0, bekliyor: 0 }; e.invites.forEach(function (i) { if (c[i.status] !== undefined) c[i.status]++; }); return c; }
@@ -86,7 +94,7 @@
   }
   function linkUrl(t) { return "https://olleyy.com/d/" + t; }
   var ST = { katiliyor: ["Katılıyor", "b-success"], katilmiyor: ["Katılmıyor", "b-neutral"], bekliyor: ["Yanıt bekleniyor", "b-warning"], cikarildi: ["Çıkarıldı", "b-neutral"] };
-  var EVS = { aktif: ["Yaklaşıyor", "b-brand"], gecti: ["Oynandı", "b-neutral"], iptal: ["Rezervasyon iptal edildi", "b-danger"] };
+  var EVS = { aktif: ["Yaklaşıyor", "b-brand"], basladi: ["Başladı · sonuç bekleniyor", "b-warning"], oynandi: ["Oynandı", "b-neutral"], gelmedi: ["Gelmedi · oynanmadı", "b-danger"], iptal: ["Rezervasyon iptal edildi", "b-danger"] };
   function badge(pair) { return '<span class="badge ' + pair[1] + '">' + esc(pair[0]) + "</span>"; }
   function scopeNote() { return '<span class="sample-tag" title="CTO/CEO kapsam onayı bekleniyor; tasarım bu onaya göre değişebilir">KAPSAM ONAYI BEKLİYOR</span>'; }
   function payNote() { return '<p class="small muted" style="margin:0">Rezervasyon ve ödeme <b>' + "rezervasyonu yapan kişiye" + "</b> aittir. Davetlilerden Olleyy üzerinden ücret alınmaz; davet yalnız arkadaşlarınızı haberdar eder.</p>"; }
@@ -136,7 +144,7 @@
   }
   function viewGroup(id) {
     var g = group(id), me = meId(), m = g && mem(g, me);
-    if (!g || !m || m.status === "ayrildi" || m.status === "cikarildi") return OP.cshell("gruplar", "Grup", "", '<div class="card">' + OP.emptyBox("☷", "Bu gruba erişiminiz yok", "Grup yalnız üyelerine görünür. Grup sahibinden davet isteyin.", '<a class="btn btn-primary" href="#/m/gruplar">Gruplarıma dön</a>') + "</div>", "#/m/gruplar");
+    if (!g || !m || (m.status !== "aktif" && m.status !== "davetli")) return OP.cshell("gruplar", "Grup", "", '<div class="card">' + OP.emptyBox("☷", "Bu gruba erişiminiz yok", "Grup yalnız üyelerine görünür. Grup sahibinden davet isteyin.", '<a class="btn btn-primary" href="#/m/gruplar">Gruplarıma dön</a>') + "</div>", "#/m/gruplar");
     if (m.status === "davetli") return OP.cshell("gruplar", g.name, "", '<div class="card card-pad stack" style="max-width:560px;margin:0 auto"><h1 style="margin:0">' + esc(g.name) + '</h1><div class="small muted">' + esc(person(g.owner).name) + " sizi bu gruba ekledi · " + activeMembers(g).length + ' üye</div><p style="margin:0">Katılırsanız grup üyeleri adınızı görür ve sizi bu grubun etkinliklerine davet edebilir.</p><div class="row"><button class="btn btn-primary" data-act="s-grp-join" data-id="' + g.id + '">Katıl</button><button class="btn btn-secondary" data-act="s-grp-decline" data-id="' + g.id + '">Reddet</button></div></div>', "#/m/gruplar");
     var own = g.owner === me, evs = S().events.filter(function (e) { return e.group === g.id && canSee(e, me); });
     var last = evs.filter(function (e) { var b = Y.booking(e.booking); return b && b.status === "tamamlandi"; }).sort(function (a, b) { return Y.booking(a.booking).date < Y.booking(b.booking).date ? 1 : -1; })[0];
@@ -147,7 +155,7 @@
     var side = '<div class="stack sticky-side"><section class="card card-pad stack"><span class="strong">Tekrar oynayın</span>' + (last ? '<div class="small">Son oyun: ' + esc(Y.fac(Y.booking(last.booking).facility).name) + " · " + esc(dshort(Y.booking(last.booking).date)) + " " + Y.booking(last.booking).start + '</div><button class="btn btn-primary" data-act="s-grp-rebook" data-id="' + g.id + '">↻ Bu grupla tekrar rezervasyon</button><div class="small muted">Aynı saha ve saat önerilir; rezervasyonu ve ödemeyi siz yaparsınız. Ödemeden sonra grubu tek dokunuşla davet edersiniz.</div>' : '<div class="small muted">Bu grupla tamamlanmış bir oyun yok. Rezervasyon yaptıktan sonra grubu davet edin.</div><a class="btn btn-secondary" href="#/m">Tesis keşfet</a>') + "</section>" +
       '<section class="card card-pad stack"><span class="strong">Gruba davet linki</span>' + (g.link.active ? '<code class="small">' + esc(linkUrl(g.link.token)) + '</code><div class="row wrap"><button class="btn btn-secondary btn-sm" data-act="s-copy" data-v="' + esc(linkUrl(g.link.token)) + '">Linki kopyala</button><a class="btn btn-ghost btn-sm" href="#/m/davet/' + g.link.token + '">Önizle</a>' + (own ? '<button class="btn btn-ghost btn-sm" data-act="s-grp-link-off" data-id="' + g.id + '">Linki kapat</button>' : "") + "</div>" : '<div class="small muted">Link kapalı.</div>' + (own ? '<button class="btn btn-secondary btn-sm" style="align-self:flex-start" data-act="s-grp-link-new" data-id="' + g.id + '">Yeni link oluştur</button>' : "")) + '<div class="small muted">Linki açan kişi katılmak için onay verir; grup sahibi istediği zaman çıkarabilir. Gerçek link üretilmez (demo).</div></section>' +
       (own ? '<button class="btn btn-ghost" style="color:var(--danger-600)" data-act="s-grp-delete" data-id="' + g.id + '">Grubu sil</button>' : '<button class="btn btn-ghost" style="color:var(--danger-600)" data-act="s-grp-leave" data-id="' + g.id + '">Gruptan ayrıl</button>') + "</div>";
-    var head = '<div class="row wrap"><div style="flex:1"><h1>' + esc(g.name) + '</h1><div class="muted">' + esc(g.sport) + " · " + (own ? "Sahibi sizsiniz" : "Sahibi " + esc(person(g.owner).name)) + "</div></div>" + (own ? '<button class="btn btn-secondary btn-sm" data-act="s-grp-add" data-id="' + g.id + '">+ Üye davet et</button>' : "") + "</div>";
+    var head = '<div class="row wrap"><div style="flex:1"><h1>' + esc(g.name) + '</h1><div class="muted">' + esc(g.sport) + " · " + (own ? "Sahibi sizsiniz" : "Sahibi " + esc(person(g.owner).name)) + "</div></div>" + (own ? '<button class="btn btn-secondary btn-sm" data-act="s-grp-add" data-id="' + g.id + '"' + (activeMembers(g).length >= SOC.maxGroupMembers ? ' disabled title="Grup dolu"' : "") + ">+ Üye davet et</button>" : "") + "</div>";
     var evHtml = '<h2 class="sec">Grubun etkinlikleri</h2><section class="card"><div class="list">' + (evs.length ? evs.map(function (e) { return evRow(e, e.owner === me); }).join("") : OP.emptyBox("▦", "Henüz etkinlik yok", "Bir rezervasyona bu grubu davet ettiğinizde burada görünür.")) + "</div></section>";
     return OP.cshell("gruplar", g.name, g.sport, head + '<div class="cgrid"><div class="stack">' + members + evHtml + "</div>" + side + "</div>", "#/m/gruplar");
   }
@@ -157,19 +165,24 @@
     var e = event(id), me = meId();
     if (!e || !canSee(e, me)) return OP.cshell("gruplar", "Etkinlik", "", '<div class="card">' + OP.emptyBox("✉", "Bu etkinliği göremiyorsunuz", "Etkinlikler yalnız düzenleyene ve davet edilenlere görünür.", '<a class="btn btn-primary" href="#/m/gruplar">Davetlerime dön</a>') + "</div>", "#/m/gruplar");
     var b = Y.booking(e.booking), f = Y.fac(b.facility), st = evState(e), own = e.owner === me, c = counts(e), my = inv(e, me), ch = changed(e);
-    var banner = st === "iptal" ? '<div class="alert alert-danger"><span class="ai">!</span><div><b>Rezervasyon iptal edildi.</b> Etkinlik kapandı; davetlilere bilgi verildi (demo). Yanıt verilemez.</div></div>'
-      : st === "gecti" ? '<div class="alert alert-info"><span class="ai">i</span><div>Bu oyun ' + esc(dshort(b.date)) + " tarihinde oynandı." + (e.group ? " Grupla tekrar oynamak için grup sayfasını açın." : "") + "</div></div>" : "";
+    var banner = st === "iptal" ? '<div class="alert alert-danger"><span class="ai">!</span><div><b>Rezervasyon ' + (b.status === "iade" ? "iade edildi" : "iptal edildi") + ".</b> Etkinlik kapandı; davetlilere bilgi verildi (demo). Yanıt verilemez.</div></div>"
+      : st === "oynandi" ? '<div class="alert alert-info"><span class="ai">i</span><div>Bu oyun ' + esc(dshort(b.date)) + " tarihinde oynandı; tesis tamamlandı olarak işaretledi." + (e.group ? " Grupla tekrar oynamak için grup sayfasını açın." : "") + "</div></div>"
+      : st === "gelmedi" ? '<div class="alert alert-danger"><span class="ai">!</span><div><b>Gelmedi · oynanmadı.</b> Tesis bu rezervasyonu gelmedi olarak işaretledi. Bu oyun kimsenin aktivitesine sayılmaz.</div></div>'
+      : st === "basladi" ? '<div class="alert alert-warning"><span class="ai">!</span><div><b>Maç saati başladı.</b> Yanıtlar, davetler ve hatırlatmalar kapandı. Tesis maçı tamamlandı olarak işaretleyince oynandı sayılır; o zamana kadar sonuç bekleniyor.</div></div>' : "";
     if (ch && st === "aktif") banner += '<div class="alert alert-warning"><span class="ai">!</span><div><b>Rezervasyon değişti:</b> ' + esc(ch) + ". Davetlilere bilgi verildi (demo). Yanıtınızı kontrol edin.</div></div>";
     var info = '<section class="card card-pad stack"><div class="row"><h1 style="flex:1;margin:0">' + esc(e.title) + "</h1>" + badge(EVS[st]) + '</div><dl class="kv"><dt>Tesis</dt><dd>' + esc(f.name) + " · " + esc(f.area) + "</dd><dt>Saha</dt><dd>" + esc(fieldName(b.field)) + "</dd><dt>Tarih</dt><dd>" + esc(OP.DAYS[wd(b.date)]) + ", " + OP.dateTR(b.date, { day: "numeric", month: "long" }) + " · " + b.start + "–" + b.end + "</dd><dt>Düzenleyen</dt><dd>" + esc(pname(e.owner)) + "</dd>" + (e.group ? "<dt>Grup</dt><dd>" + esc(group(e.group) ? group(e.group).name : "Silinmiş grup") + "</dd>" : "") + (e.note ? "<dt>Not</dt><dd>" + esc(e.note) + "</dd>" : "") + "<dt>Görünürlük</dt><dd>Yalnız davet edilenler</dd></dl>" + payNote() + "</section>";
     var rsvp = !own && st === "aktif" ? '<section class="card card-pad stack"><span class="strong">Geliyor musunuz?</span><div class="row wrap"><button class="btn ' + (my.status === "katiliyor" ? "btn-primary" : "btn-secondary") + '" data-act="s-rsvp" data-id="' + e.id + '" data-v="katiliyor" aria-pressed="' + (my.status === "katiliyor") + '">✓ Katılıyorum</button><button class="btn ' + (my.status === "katilmiyor" ? "btn-primary" : "btn-secondary") + '" data-act="s-rsvp" data-id="' + e.id + '" data-v="katilmiyor" aria-pressed="' + (my.status === "katilmiyor") + '">Katılamıyorum</button></div><div class="small muted">' + (my.status === "bekliyor" ? "Henüz yanıt vermediniz." : "Yanıtınızı maç başlayana kadar değiştirebilirsiniz.") + " Yanıtınız yalnız düzenleyene ve davetlilere görünür.</div></section>" : "";
     var list = '<section class="card"><div class="card-head"><span class="strong">Kimler geliyor</span><span class="small muted">' + c.katiliyor + " katılıyor · " + c.katilmiyor + " katılmıyor · " + c.bekliyor + ' yanıt bekleniyor</span></div><div class="list"><div class="li">' + av(e.owner) + '<div class="grow"><div class="strong">' + esc(pname(e.owner)) + '</div><div class="small muted">Düzenleyen · rezervasyon sahibi</div></div>' + badge(["Katılıyor", "b-success"]) + "</div>" +
       e.invites.filter(function (i) { return i.status !== "cikarildi"; }).map(function (i) { return '<div class="li">' + av(i.id) + '<div class="grow"><div class="strong">' + esc(pname(i.id)) + '</div><div class="small muted">' + ({ grup: "Grup daveti", link: "Davet linkiyle", kisi: "Kişisel davet" }[i.via] || "") + "</div></div>" + badge(ST[i.status]) + (own && st === "aktif" ? '<button class="btn btn-ghost btn-sm" data-act="s-ev-remove" data-id="' + e.id + '" data-p="' + i.id + '" aria-label="' + esc(person(i.id).name) + ' davetini kaldır">Kaldır</button>' : "") + "</div>"; }).join("") + "</div></section>";
-    var tools = own && st === "aktif" ? '<section class="card card-pad stack"><span class="strong">Davet yönetimi</span><button class="btn btn-primary" data-act="s-ev-invite" data-id="' + e.id + '">+ Kişi veya grup davet et</button><button class="btn btn-secondary" data-act="s-ev-remind" data-id="' + e.id + '"' + (c.bekliyor ? "" : " disabled") + ">Yanıt vermeyenlere hatırlat (" + c.bekliyor + ")</button>" + (e.lastRemind ? '<div class="small muted">Son hatırlatma: ' + esc(e.lastRemind) + " · en sık " + SOC.remindEveryHours + " saatte bir (örnek)</div>" : "") +
+    var tools = own && st === "aktif" ? '<section class="card card-pad stack"><span class="strong">Davet yönetimi</span><button class="btn btn-primary" data-act="s-ev-invite" data-id="' + e.id + '">+ Kişi veya grup davet et</button><button class="btn btn-secondary" data-act="s-ev-remind" data-id="' + e.id + '"' + (c.bekliyor ? "" : " disabled") + ">Yanıt vermeyenlere hatırlat (" + c.bekliyor + ")</button>" + (e.lastRemind ? '<div class="small muted">Son hatırlatma: ' + esc(e.lastRemind) + " · en sık " + SOC.remindEveryHours + " saatte bir (örnek)</div>" : '<div class="small muted">Hatırlatma en sık ' + SOC.remindEveryHours + " saatte bir gönderilir (örnek).</div>") +
       '<div class="divider"></div><span class="strong small">Davet linki</span>' + (e.link.active ? '<code class="small">' + esc(linkUrl(e.link.token)) + '</code><div class="row wrap"><button class="btn btn-secondary btn-sm" data-act="s-copy" data-v="' + esc(linkUrl(e.link.token)) + '">Linki kopyala</button><a class="btn btn-ghost btn-sm" href="#/m/davet/' + e.link.token + '">Önizle</a><button class="btn btn-ghost btn-sm" data-act="s-ev-link-off" data-id="' + e.id + '">Linki kapat</button></div>' : '<div class="small muted">Link kapalı; yalnız seçtiğiniz kişiler görür.</div><button class="btn btn-secondary btn-sm" style="align-self:flex-start" data-act="s-ev-link-new" data-id="' + e.id + '">Link oluştur</button>') +
       '<div class="small muted">Linki açan Olleyy kullanıcısı katılım yanıtı verebilir. Linki kapatmak eski linki geçersiz yapar. Rezervasyonu iptal etmek için rezervasyon sayfasını kullanın; etkinlik de kapanır.</div><a class="small strong" href="#/m/rezervasyon/' + b.id + '">Rezervasyona git</a>' +
       '<div class="divider"></div><div class="small muted"><b>Demo:</b> tesis rezervasyon saatini değiştirirse davetliler bilgilendirilir.</div><button class="btn btn-ghost btn-sm" style="align-self:flex-start" data-act="s-demo-shift" data-id="' + e.id + '">Demo: tesis rezervasyon saatini değiştirdi</button></section>' : "";
+    var cl = [["2026-12-28 16:00", "28 Ara 16:00 (varsayılan)"], [b.date + " " + String(Number(b.start.slice(0, 2)) - 1).padStart(2, "0") + ":59", "Başlamadan 1 dk önce"], [startOf(b), "Başlangıç anı (" + b.start + ")"], [b.date + " " + String(Math.min(23, Number(b.start.slice(0, 2)) + 3)).padStart(2, "0") + ":00", "Maçtan sonra"]];
+    if (!cl.some(function (x) { return x[0] === nowStr(); })) cl.push([nowStr(), nowStr().slice(5) + " (şu an)"]);
+    var clock = '<section class="card card-pad stack"><label class="small" for="s-clock"><b>Demo saati</b> · yalnız prototip</label><select class="input" id="s-clock" data-sclock="1">' + OP.options(cl, nowStr()) + '</select><span class="small muted">Yanıt ve davet kuralları rezervasyonun başlangıç saatine göre çalışır.</span></section>';
     var log = '<section class="card card-pad stack"><span class="strong">Etkinlik geçmişi</span><ul class="timeline">' + e.log.slice().reverse().map(function (x) { return "<li><div>" + esc(x.note) + '</div><div class="small muted">' + esc(x.at) + "</div></li>"; }).join("") + "</ul></section>";
-    return OP.cshell("gruplar", e.title, f.name, banner + '<div class="cgrid"><div class="stack">' + info + rsvp + list + "</div><div class=\"stack sticky-side\">" + tools + log + "</div></div>", own ? "#/m/rezervasyon/" + b.id : "#/m/gruplar");
+    return OP.cshell("gruplar", e.title, f.name, banner + '<div class="cgrid"><div class="stack">' + info + rsvp + list + "</div><div class=\"stack sticky-side\">" + tools + log + clock + "</div></div>", own ? "#/m/rezervasyon/" + b.id : "#/m/gruplar");
   }
 
   /* ---------- Davet linki açılışı ---------- */
@@ -181,7 +194,9 @@
       if (!e.link.active) return box("!", "Bu davet linki artık geçerli değil", "Düzenleyen linki kapattı veya yeniledi. Davet edeninizden yeni link isteyin.");
       var st = evState(e), b = Y.booking(e.booking);
       if (st === "iptal") return box("×", "Bu etkinlik iptal edildi", "Rezervasyon iptal edildiği için etkinlik kapandı.");
-      if (st === "gecti") return box("i", "Bu etkinlik geçti", "Oyun " + dshort(b.date) + " tarihinde oynandı.");
+      if (st === "oynandi") return box("i", "Bu etkinlik geçti", "Oyun " + dshort(b.date) + " tarihinde oynandı.");
+      if (st === "gelmedi") return box("i", "Bu oyun oynanmadı", "Tesis rezervasyonu gelmedi olarak işaretledi.");
+      if (st === "basladi") return box("i", "Maç saati başladı", "Yanıtlar maç başlangıcında (" + b.start + ") kapandı.");
       if (e.owner === me) return box("☷", "Bu sizin etkinliğiniz", "Davet linkini paylaştığınız kişiler bu ekranı görür.", '<a class="btn btn-primary" href="#/m/etkinlik/' + e.id + '">Etkinliğe git</a>');
       var i = inv(e, me);
       if (i && i.status === "cikarildi") return box("!", "Bu etkinliğe katılamazsınız", "Düzenleyen sizi davet listesinden çıkardı.");
@@ -191,6 +206,7 @@
     if (!g.link.active) return box("!", "Bu grup linki artık geçerli değil", "Grup sahibi linki kapattı. Yeni link isteyin.");
     var m = mem(g, me);
     if (m && m.status === "aktif") return box("☷", "Zaten bu grubun üyesisiniz", "", '<a class="btn btn-primary" href="#/m/grup/' + g.id + '">Gruba git</a>');
+    if (m && m.status === "cikarildi") return box("!", "Bu gruba linkle katılamazsınız", "Grup sahibi sizi gruptan çıkardı. Yeniden katılmak için sahibin sizi yeniden davet etmesi gerekir.");
     if (activeMembers(g).length >= SOC.maxGroupMembers) return box("!", "Grup dolu", "Grup üye sınırına ulaştı (" + SOC.maxGroupMembers + ", örnek). Grup sahibiyle iletişime geçin.");
     return OP.cshell("gruplar", "Grup daveti", "", '<div class="card card-pad stack" style="max-width:560px;margin:0 auto"><span class="small muted">' + esc(person(g.owner).name) + ' sizi gruba çağırıyor</span><h1 style="margin:0">' + esc(g.name) + '</h1><div class="small muted">' + esc(g.sport) + " · " + activeMembers(g).length + ' üye</div><p style="margin:0">Katılırsanız grup üyeleri adınızı görür ve sizi bu grubun etkinliklerine davet edebilir. İstediğiniz zaman ayrılabilirsiniz.</p><div class="row"><button class="btn btn-primary" data-act="s-link-join" data-t="' + tok + '">Gruba katıl</button><a class="btn btn-secondary" href="#/m">Vazgeç</a></div></div>', "#/m/gruplar");
   }
@@ -199,14 +215,17 @@
   function activity(id) {
     var bs = L().bookings.filter(function (b) { return b.customer === id && b.status === "tamamlandi" && b.pay === "odendi"; });
     var sports = {}, facs = {}; bs.forEach(function (b) { sports[sportOf(b)] = (sports[sportOf(b)] || 0) + 1; facs[b.facility] = 1; });
-    var joined = S().events.filter(function (e) { var i = inv(e, id); return i && i.status === "katiliyor" && evState(e) === "gecti"; });
+    // Davetli katılım: yalnız tesisin tamamladığı rezervasyonlar ve "katılıyorum" yanıtı (öz-beyan). Gelmedi, iptal, iade sayılmaz.
+    var joined = S().events.filter(function (e) { var i = inv(e, id); return e.owner !== id && i && i.status === "katiliyor" && evState(e) === "oynandi"; });
+    var pending = L().bookings.filter(function (b) { return b.customer === id && b.status === "onaylandi" && !notStarted(b); }).length +
+      S().events.filter(function (e) { var i = inv(e, id); return e.owner !== id && i && i.status === "katiliyor" && evState(e) === "basladi"; }).length;
     var last = bs.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; })[0];
-    return { bookings: bs, sports: sports, facs: Object.keys(facs), joined: joined, last: last };
+    return { bookings: bs, sports: sports, facs: Object.keys(facs), joined: joined, last: last, pending: pending };
   }
   function activityHtml(a, full) {
     var sp = Object.keys(a.sports).map(function (k) { return esc(k) + " " + a.sports[k]; }).join(" · ") || "—";
-    return '<div class="grid g-3"><div class="card card-pad stat"><span class="lbl">Tamamlanan rezervasyon</span><span class="val">' + a.bookings.length + '</span><span class="small muted">Olleyy ile ödenmiş, tesisin tamamladığı</span></div><div class="card card-pad stat"><span class="lbl">Spor</span><span class="val" style="font-size:18px">' + sp + '</span></div><div class="card card-pad stat"><span class="lbl">Davetli katıldığı oyun</span><span class="val">' + a.joined.length + '</span><span class="small muted">Kendi yanıtı, rezervasyon başkasının</span></div></div>' +
-      (full ? '<section class="card"><div class="card-head"><span class="strong">Aktivite geçmişi</span><span class="small muted">' + a.facs.length + " tesis</span></div><div class=\"list\">" + (a.bookings.length + a.joined.length ? a.bookings.slice().sort(function (x, y) { return x.date < y.date ? 1 : -1; }).map(function (b) { return '<div class="li"><div class="grow"><div class="strong">' + esc(Y.fac(b.facility).name) + '</div><div class="small muted">' + esc(dshort(b.date)) + " " + b.start + " · " + esc(fieldName(b.field)) + '</div></div><span class="badge b-success">Doğrulandı · kendi rezervasyonu</span></div>'; }).join("") + a.joined.map(function (e) { var b = Y.booking(e.booking); return '<div class="li"><div class="grow"><div class="strong">' + esc(Y.fac(b.facility).name) + '</div><div class="small muted">' + esc(dshort(b.date)) + " " + b.start + " · " + esc(person(e.owner).name) + ' davet etti</div></div><span class="badge b-neutral">Davetli · kendi yanıtı</span></div>'; }).join("") : OP.emptyBox("★", "Henüz aktivite yok", "")) + "</div></section>" : "");
+    return '<div class="grid g-3"><div class="card card-pad stat"><span class="lbl">Tamamlanan rezervasyon</span><span class="val">' + a.bookings.length + '</span><span class="small muted">Olleyy ile ödenmiş, tesisin tamamladığı</span></div><div class="card card-pad stat"><span class="lbl">Spor</span><span class="val" style="font-size:18px">' + sp + '</span></div><div class="card card-pad stat"><span class="lbl">Davetli katıldığı oyun</span><span class="val">' + a.joined.length + '</span><span class="small muted">Kendi beyanı; tesis maçı tamamladı</span></div></div>' +
+      (full ? '<section class="card"><div class="card-head"><span class="strong">Aktivite geçmişi</span><span class="small muted">' + a.facs.length + " tesis</span></div><div class=\"list\">" + (a.bookings.length + a.joined.length ? a.bookings.slice().sort(function (x, y) { return x.date < y.date ? 1 : -1; }).map(function (b) { return '<div class="li"><div class="grow"><div class="strong">' + esc(Y.fac(b.facility).name) + '</div><div class="small muted">' + esc(dshort(b.date)) + " " + b.start + " · " + esc(fieldName(b.field)) + '</div></div><span class="badge b-success">Doğrulandı · kendi rezervasyonu</span></div>'; }).join("") + a.joined.map(function (e) { var b = Y.booking(e.booking); return '<div class="li"><div class="grow"><div class="strong">' + esc(Y.fac(b.facility).name) + '</div><div class="small muted">' + esc(dshort(b.date)) + " " + b.start + " · " + esc(person(e.owner).name) + ' davet etti</div></div><span class="badge b-neutral">Davetli · kendi beyanı</span></div>'; }).join("") : OP.emptyBox("★", "Henüz aktivite yok", "")) + "</div>" + (a.pending ? '<div class="small muted" style="padding:10px 18px">' + a.pending + " oyun sonuç bekliyor; tesis tamamlandı olarak işaretleyince eklenir. Gelmedi, iptal ve iade edilen rezervasyonlar hiç sayılmaz.</div>" : "") + "</section>" : "");
   }
   function viewProfile() {
     var id = meId(), p = prefs(id), a = activity(id);
@@ -252,7 +271,7 @@
   A["s-ev-new"] = function (el) {
     var b = Y.booking(el.dataset.id);
     if (!b || b.customer !== meId()) return;
-    if (b.status !== "onaylandi" || b.date < OP.S.today) { OP.toast("Yalnız yaklaşan rezervasyona davet oluşturulur", "err"); return; }
+    if (!notStarted(b)) { OP.toast("Yalnız henüz başlamamış rezervasyona davet oluşturulur", "err"); return; }
     if (evByBooking(b.id)) { OP.go("#/m/etkinlik/" + evByBooking(b.id).id); return; }
     OP.openModal("Arkadaşlarını davet et", '<div class="small muted">' + esc(Y.fac(b.facility).name) + " · " + esc(fieldName(b.field)) + " · " + esc(dshort(b.date)) + " " + b.start + "</div>" + OP.field("s-title", "Etkinlik adı", '<input class="input" id="s-title" maxlength="' + SOC.titleMax + '" value="' + esc(dshort(b.date) + " " + b.start + " maç") + '">', { req: true, err: "Ad 1–" + SOC.titleMax + " karakter olmalı" }) + OP.field("s-note", "Not (isteğe bağlı)", '<input class="input" id="s-note" maxlength="140" placeholder="Örn. kapalı saha, krampon gerekmez">') + pickList([], el.dataset.group || null) + '<label class="check-inline"><input type="checkbox" id="s-link" checked> Davet linki de oluştur</label>' + payNote(),
       '<button class="btn btn-secondary" data-act="close-modal">Vazgeç</button><button class="btn btn-primary" data-act="s-ev-create" data-id="' + b.id + '">Davetleri gönder</button>', { wide: true });
@@ -260,7 +279,7 @@
   A["s-ev-create"] = function (el) {
     var b = Y.booking(el.dataset.id), t = OP.fieldVal("s-title");
     if (!t || t.length > SOC.titleMax) { OP.invalid("s-title", true); return; }
-    if (b.status !== "onaylandi") { OP.closeModal(true); OP.toast("Rezervasyon artık aktif değil", "err"); OP.render(); return; }
+    if (!notStarted(b) || evByBooking(b.id)) { OP.closeModal(true); OP.toast("Rezervasyon artık davete açık değil", "err"); OP.render(); return; }
     var pk = readPick(), lk = document.getElementById("s-link").checked;
     if (!pk.ids.length && !lk) { OP.toast("En az bir kişi seçin veya davet linki oluşturun", "err"); return; }
     var e = { id: seq("ev"), booking: b.id, owner: meId(), group: pk.group, title: t, note: OP.fieldVal("s-note"), created: OP.nowStamp(), link: { token: token("evt"), active: lk }, snap: { date: b.date, start: b.start, field: b.field }, invites: pk.ids.map(function (id) { return { id: id, status: "bekliyor", via: pk.via[id] }; }), log: [] };
@@ -273,22 +292,24 @@
   };
   A["s-ev-invite-ok"] = function (el) {
     var e = event(el.dataset.id), pk = readPick(), added = 0;
+    if (!e || e.owner !== meId() || evState(e) !== "aktif") { OP.closeModal(true); OP.toast("Etkinlik artık davete açık değil", "err"); OP.render(); return; }
     pk.ids.forEach(function (id) { var i = inv(e, id); if (id === e.owner) return; if (!i) { e.invites.push({ id: id, status: "bekliyor", via: pk.via[id] }); added++; } else if (i.status === "cikarildi") { i.status = "bekliyor"; i.via = pk.via[id]; added++; } });
     if (!added) { OP.toast("Seçtikleriniz zaten davetli", "err"); return; }
     if (pk.group && !e.group) e.group = pk.group;
     e.log.push({ at: OP.nowStamp(), note: added + " kişi daha davet edildi" }); OP.save(); OP.closeModal(true); OP.render(); OP.toast(added + " kişiye davet gönderildi (demo)");
   };
-  A["s-ev-remove"] = function (el) { var e = event(el.dataset.id), i = inv(e, el.dataset.p); if (!i || e.owner !== meId()) return; i.status = "cikarildi"; e.log.push({ at: OP.nowStamp(), note: person(i.id).name + " davet listesinden çıkarıldı" }); OP.save(); OP.render(); OP.toast(person(i.id).name + " çıkarıldı"); };
+  A["s-ev-remove"] = function (el) { var e = event(el.dataset.id), i = inv(e, el.dataset.p); if (!i || e.owner !== meId() || evState(e) !== "aktif") return; i.status = "cikarildi"; e.log.push({ at: OP.nowStamp(), note: person(i.id).name + " davet listesinden çıkarıldı" }); OP.save(); OP.render(); OP.toast(person(i.id).name + " çıkarıldı"); };
   A["s-ev-remind"] = function (el) {
-    var e = event(el.dataset.id), c = counts(e);
-    if (!c.bekliyor) return;
-    if (e.lastRemind && e.lastRemind.slice(0, 10) === OP.S.today) { OP.toast("Bugün zaten hatırlatma gönderildi; en sık " + SOC.remindEveryHours + " saatte bir (örnek)", "err"); return; }
-    e.lastRemind = OP.nowStamp(); e.log.push({ at: e.lastRemind, note: c.bekliyor + " kişiye yanıt hatırlatması gönderildi (demo)" }); OP.save(); OP.render(); OP.toast(c.bekliyor + " kişiye hatırlatma gönderildi (demo)");
+    var e = event(el.dataset.id); if (!e || e.owner !== meId() || evState(e) !== "aktif") return;
+    var c = counts(e); if (!c.bekliyor) return;
+    if (e.lastRemind && mins(nowStr()) - mins(e.lastRemind) < SOC.remindEveryHours * 60) { OP.toast("Son hatırlatmadan bu yana " + SOC.remindEveryHours + " saat geçmedi (örnek kural)", "err"); return; }
+    e.lastRemind = nowStr(); e.log.push({ at: e.lastRemind, note: c.bekliyor + " kişiye yanıt hatırlatması gönderildi (demo)" }); OP.save(); OP.render(); OP.toast(c.bekliyor + " kişiye hatırlatma gönderildi (demo)");
   };
-  A["s-ev-link-off"] = function (el) { var e = event(el.dataset.id); e.link.active = false; e.log.push({ at: OP.nowStamp(), note: "Davet linki kapatıldı" }); OP.save(); OP.render(); OP.toast("Link kapatıldı; eski link artık açılmaz"); };
-  A["s-ev-link-new"] = function (el) { var e = event(el.dataset.id); e.link = { token: token("evt"), active: true }; e.log.push({ at: OP.nowStamp(), note: "Yeni davet linki oluşturuldu" }); OP.save(); OP.render(); OP.toast("Yeni davet linki hazır"); };
+  A["s-ev-link-off"] = function (el) { var e = event(el.dataset.id); if (!e || e.owner !== meId()) return; e.link.active = false; e.log.push({ at: OP.nowStamp(), note: "Davet linki kapatıldı" }); OP.save(); OP.render(); OP.toast("Link kapatıldı; eski link artık açılmaz"); };
+  A["s-ev-link-new"] = function (el) { var e = event(el.dataset.id); if (!e || e.owner !== meId() || evState(e) !== "aktif") return; e.link = { token: token("evt"), active: true }; e.log.push({ at: OP.nowStamp(), note: "Yeni davet linki oluşturuldu" }); OP.save(); OP.render(); OP.toast("Yeni davet linki hazır"); };
   A["s-rsvp"] = function (el) {
     var e = event(el.dataset.id), i = e && inv(e, meId()), v = el.dataset.v;
+    if (v !== "katiliyor" && v !== "katilmiyor") return;
     if (!i || i.status === "cikarildi") return;
     if (evState(e) !== "aktif") { OP.toast("Etkinlik artık yanıt almıyor", "err"); OP.render(); return; }
     if (i.status === v) return;
@@ -303,7 +324,8 @@
     i.status = el.dataset.v; e.log.push({ at: OP.nowStamp(), note: person(meId()).name + " davet linkiyle " + (i.status === "katiliyor" ? "katıldı" : "yanıt verdi: katılamıyor") }); OP.save(); OP.go("#/m/etkinlik/" + e.id); OP.toast("Yanıtınız iletildi");
   };
   A["s-demo-shift"] = function (el) {
-    var e = event(el.dataset.id), b = Y.booking(e.booking), h = Number(b.start.slice(0, 2)), ns = null;
+    var e = event(el.dataset.id); if (!e || e.owner !== meId() || evState(e) !== "aktif") return;
+    var b = Y.booking(e.booking), h = Number(b.start.slice(0, 2)), ns = null;
     [1, 2, 3, -1, -2, -3].some(function (k) { var x = h + k; if (x < 10 || x > 23) return false; var t = String(x).padStart(2, "0") + ":00"; if (!L().slotsTaken[Y.slotKey(b.facility, b.field, b.date, t)]) { ns = t; return true; } return false; });
     if (!ns) { OP.toast("Yakın saatler dolu; demo değişiklik yapılamadı", "err"); return; }
     delete L().slotsTaken[Y.slotKey(b.facility, b.field, b.date, b.start)]; b.start = ns; b.end = Y.endOf(ns); L().slotsTaken[Y.slotKey(b.facility, b.field, b.date, ns)] = true;
@@ -324,12 +346,14 @@
     S().groups.push(g); OP.save(); OP.closeModal(true); OP.go("#/m/grup/" + g.id); OP.toast("Grup kuruldu" + (ids.length ? "; " + ids.length + " kişiye davet gönderildi (demo)" : ""));
   };
   A["s-grp-add"] = function (el) {
-    var g = group(el.dataset.id), ex = g.members.filter(function (m) { return m.status === "aktif" || m.status === "davetli"; }).map(function (m) { return m.id; });
-    var ppl = knownPeople();
+    var g = group(el.dataset.id); if (!g || g.owner !== meId()) return;
+    if (activeMembers(g).length >= SOC.maxGroupMembers) { OP.toast("Grup dolu (" + SOC.maxGroupMembers + " üye, örnek)", "err"); return; }
+    var ex = g.members.filter(function (m) { return m.status === "aktif" || m.status === "davetli"; }).map(function (m) { return m.id; });
+    var ppl = knownPeople(); g.members.forEach(function (m) { if ((m.status === "cikarildi" || m.status === "ayrildi" || m.status === "reddetti") && m.id !== meId() && ppl.indexOf(m.id) < 0) ppl.push(m.id); });
     OP.openModal("Üye davet et", '<div class="field"><span class="lbl">Kişiler</span><div class="check-col" id="s-pick-p">' + (ppl.length ? ppl.map(function (id) { var dis = ex.indexOf(id) >= 0; return "<label" + (dis ? ' class="muted"' : "") + '><input type="checkbox" value="' + id + '"' + (dis ? " disabled" : "") + "> " + esc(person(id).name) + (dis ? ' <span class="small">zaten grupta</span>' : "") + "</label>"; }).join("") : '<span class="small muted">Tanıdık kişi yok.</span>') + '</div><span class="help">Davet linkini de paylaşabilirsiniz.</span></div>', '<button class="btn btn-secondary" data-act="close-modal">Vazgeç</button><button class="btn btn-primary" data-act="s-grp-add-ok" data-id="' + g.id + '">Davet et</button>');
   };
   A["s-grp-add-ok"] = function (el) {
-    var g = group(el.dataset.id), ids = []; document.querySelectorAll("#s-pick-p input:checked").forEach(function (x) { ids.push(x.value); });
+    var g = group(el.dataset.id), ids = []; if (!g || g.owner !== meId()) return; document.querySelectorAll("#s-pick-p input:checked").forEach(function (x) { ids.push(x.value); });
     if (!ids.length) { OP.toast("En az bir kişi seçin", "err"); return; }
     if (activeMembers(g).length + ids.length > SOC.maxGroupMembers) { OP.toast("Grup üye sınırı " + SOC.maxGroupMembers + " (örnek)", "err"); return; }
     ids.forEach(function (id) { var m = mem(g, id); if (m) { m.status = "davetli"; m.role = "uye"; } else g.members.push({ id: id, role: "uye", status: "davetli" }); });
@@ -352,18 +376,23 @@
     OP.openModal("Grubu sil", '<p style="margin:0"><b>' + esc(g.name) + "</b> silinir ve üyeler gruptan çıkar. Rezervasyonlar ve mevcut etkinlik davetleri etkilenmez. Bu işlem geri alınamaz.</p>", '<button class="btn btn-secondary" data-act="close-modal">Vazgeç</button><button class="btn btn-danger-solid btn" data-act="s-grp-delete-ok" data-id="' + g.id + '">Grubu sil</button>');
   };
   A["s-grp-delete-ok"] = function (el) { var g = group(el.dataset.id); if (!g || g.owner !== meId()) return; S().groups = S().groups.filter(function (x) { return x.id !== g.id; }); S().events.forEach(function (e) { if (e.group === g.id) e.group = null; }); OP.save(); OP.closeModal(true); OP.go("#/m/gruplar"); OP.toast("Grup silindi"); };
-  A["s-grp-join"] = function (el) { var g = group(el.dataset.id), m = g && mem(g, meId()); if (!m || m.status !== "davetli") return; if (activeMembers(g).length >= SOC.maxGroupMembers) { OP.toast("Grup dolu", "err"); return; } m.status = "aktif"; OP.save(); OP.go("#/m/grup/" + g.id); OP.toast(g.name + " grubuna katıldınız"); };
+  A["s-grp-join"] = function (el) { var g = group(el.dataset.id), m = g && mem(g, meId()); if (!m || m.status !== "davetli") return; if (activeMembers(g).length >= SOC.maxGroupMembers) { OP.toast("Grup dolu; sahibi yer açınca katılabilirsiniz", "err"); OP.render(); return; } m.status = "aktif"; OP.save(); OP.go("#/m/grup/" + g.id); OP.toast(g.name + " grubuna katıldınız"); };
   A["s-grp-decline"] = function (el) { var g = group(el.dataset.id), m = g && mem(g, meId()); if (!m) return; m.status = "reddetti"; OP.save(); OP.go("#/m/gruplar"); OP.toast("Grup daveti reddedildi"); };
   A["s-link-join"] = function (el) {
     var g = S().groups.filter(function (x) { return x.link.token === el.dataset.t && x.link.active; })[0];
     if (!g) { OP.toast("Link artık geçerli değil", "err"); OP.render(); return; }
-    var m = mem(g, meId()); if (m) { m.status = "aktif"; m.role = m.role === "sahip" ? "sahip" : "uye"; } else g.members.push({ id: meId(), role: "uye", status: "aktif" });
+    var m = mem(g, meId());
+    if (m && m.status === "aktif") { OP.go("#/m/grup/" + g.id); return; }
+    if (m && m.status === "cikarildi") { OP.toast("Grup sahibi sizi çıkardı; yeniden davet gerekir", "err"); OP.render(); return; }
+    if (activeMembers(g).length >= SOC.maxGroupMembers) { OP.toast("Grup dolu (" + SOC.maxGroupMembers + " üye, örnek)", "err"); OP.render(); return; }
+    if (m) { m.status = "aktif"; m.role = "uye"; } else g.members.push({ id: meId(), role: "uye", status: "aktif" });
     OP.save(); OP.go("#/m/grup/" + g.id); OP.toast(g.name + " grubuna katıldınız");
   };
-  A["s-grp-link-off"] = function (el) { var g = group(el.dataset.id); g.link.active = false; OP.save(); OP.render(); OP.toast("Grup linki kapatıldı"); };
-  A["s-grp-link-new"] = function (el) { var g = group(el.dataset.id); g.link = { token: token("grp"), active: true }; OP.save(); OP.render(); OP.toast("Yeni grup linki hazır"); };
+  A["s-grp-link-off"] = function (el) { var g = group(el.dataset.id); if (!g || g.owner !== meId()) return; g.link.active = false; OP.save(); OP.render(); OP.toast("Grup linki kapatıldı"); };
+  A["s-grp-link-new"] = function (el) { var g = group(el.dataset.id); if (!g || g.owner !== meId()) return; g.link = { token: token("grp"), active: true }; OP.save(); OP.render(); OP.toast("Yeni grup linki hazır"); };
   A["s-grp-rebook"] = function (el) {
-    var g = group(el.dataset.id), evs = S().events.filter(function (e) { var b = Y.booking(e.booking); return e.group === g.id && b && b.status === "tamamlandi"; }).sort(function (a, b) { return Y.booking(a.booking).date < Y.booking(b.booking).date ? 1 : -1; });
+    var g = group(el.dataset.id), gm = g && mem(g, meId()); if (!gm || gm.status !== "aktif") return;
+    var evs = S().events.filter(function (e) { var b = Y.booking(e.booking); return e.group === g.id && b && b.status === "tamamlandi" && canSee(e, meId()); }).sort(function (a, b) { return Y.booking(a.booking).date < Y.booking(b.booking).date ? 1 : -1; });
     if (!evs.length) return;
     var b = Y.booking(evs[0].booking), d = { facility: b.facility, field: b.field, date: null, rebook: b.id, group: g.id };
     for (var i = 0; i < 7; i++) { var dt = Y.addDays(OP.S.today, i); if (wd(dt) === wd(b.date)) { d.date = dt; break; } }
@@ -371,6 +400,7 @@
     OP.S.ui.draft = d; OP.save(); OP.go("#/m/saat"); OP.toast(d.slot ? "Aynı saha ve saat önerildi; ödemeden sonra grubu davet edebilirsiniz" : "Önceki saat dolu, başka saat seçin");
   };
   document.addEventListener("change", function (e) {
+    if (e.target.dataset && e.target.dataset.sclock && OP.S.soc) { S().demoNow = e.target.value; OP.save(); OP.render(); OP.toast("Demo saati: " + e.target.value); return; }
     var el = e.target; if (!el.dataset || !el.dataset.spref || !OP.S.soc) return;
     var p = prefs(meId()); p[el.dataset.spref] = el.type === "checkbox" ? el.checked : el.value; OP.save(); OP.render(); OP.toast("Tercih kaydedildi");
   });
